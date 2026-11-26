@@ -3,7 +3,7 @@
 // and can be skipped. Progress lives only in memory.
 const PROJECT_WIZARD_STEPS=[
   {id:'basic',title:'基本信息',desc:'名称与默认 SOP'},
-  {id:'repos',title:'代码仓库',desc:'绑定 GitHub 仓库'},
+  {id:'repos',title:'代码仓库',desc:'绑定 GitLab 或 GitHub 仓库'},
   {id:'members',title:'项目成员',desc:'Owner 与协作成员'},
   {id:'tapd',title:'TAPD 集成',desc:'可选，导入 TAPD 需求'},
   {id:'done',title:'完成',desc:'开始使用新项目'},
@@ -27,7 +27,19 @@ let projectWizard=null;
 function projectWizardStepIndex(step){return projectWizardSteps().findIndex(s=>s.id===step)}
 function projectWizardProject(){const id=projectWizard?.projectId;return id?(state.data.projects||[]).find(p=>p.id===id)||null:null}
 function projectWizardRepos(){const id=projectWizard?.projectId;return id?(state.data.repositories||[]).filter(r=>r.projectId===id):[]}
-function blankProjectWizardRepo(){return {url:'',branch:'main',integrate:''}}
+function blankProjectWizardRepo(){return {provider:'gitlab',url:'',branch:'main',integrate:''}}
+// 第二步的托管平台。GitLab 是默认值，多数部署的流程仓库在 GitLab 上。
+const PROJECT_WIZARD_REPO_PROVIDERS={
+  gitlab:{name:'GitLab',label:'GitLab 链接或 Git SSH 地址',placeholder:'https://gitlab.example.com/group/repo',
+    example:'例如 https://gitlab.example.com/group/repo 或 git@gitlab.example.com:group/repo.git'},
+  github:{name:'GitHub',label:'GitHub 链接或 Git SSH 地址',placeholder:'https://github.com/owner/repo',
+    example:'例如 https://github.com/owner/repo 或 git@github.com:owner/repo.git'},
+};
+function projectWizardRepoProvider(w){const id=String(w?.repo?.provider||'').trim();return PROJECT_WIZARD_REPO_PROVIDERS[id]?id:'gitlab'}
+function projectWizardProviderTabs(current){
+  const items=[['gitlab','GitLab'],['github','GitHub']];
+  return `<div class="pw-providers" role="tablist" aria-label="代码托管平台">${items.map(([id,label])=>`<button type="button" role="tab" class="pw-provider${id===current?' is-on':''}" data-pw-provider="${id}" aria-selected="${id===current}" tabindex="${id===current?0:-1}">${label}</button>`).join('')}</div>`;
+}
 
 function openProjectWizard(){
   if(projectWizard){focusProjectWizard();return}
@@ -115,7 +127,10 @@ async function projectWizardCreate(){
 async function projectWizardAddRepo(){
   const w=projectWizard,project=projectWizardProject();if(!w||w.saving||!project)return false;
   const url=String(w.repo.url||'').trim(),info=parseGongfengRepoURL(url);
-  if(!info)return projectWizardFail(url?'请输入 GitHub 链接或有效的 Git SSH 地址。CNB 只支持 HTTPS + 访问令牌。':'请先粘贴 GitHub 链接或 Git SSH 地址','repoUrl');
+  const provider=projectWizardRepoProvider(w),meta=PROJECT_WIZARD_REPO_PROVIDERS[provider];
+  if(!info)return projectWizardFail(url?`请输入 ${meta.name} 链接或有效的 Git SSH 地址。CNB 只支持 HTTPS + 访问令牌。`:`请先粘贴 ${meta.name} 链接或 Git SSH 地址`,'repoUrl');
+  if(provider==='github'&&info.provider!=='github')return projectWizardFail('这个地址不是 github.com 的仓库；绑定其他托管平台请切到 GitLab 标签','repoUrl');
+  if(provider!=='github'&&info.provider==='github')return projectWizardFail('这是 GitHub 仓库地址，请先切到 GitHub 标签再添加','repoUrl');
   if(projectWizardRepos().some(r=>info.provider==='ssh'?r.cloneUrl===info.cloneUrl:r.gongfengProjectId===info.project))return projectWizardFail(`仓库 ${info.project} 已经绑定到这个项目`,'repoUrl');
   const payload={projectId:project.id,provider:info.provider||'gongfeng',name:info.name,gongfengProjectId:info.project,webUrl:info.webUrl,cloneUrl:info.cloneUrl,defaultBranch:String(w.repo.branch||'').trim()||'main',integrateBranch:String(w.repo.integrate||'').trim(),localPath:'',repoUrl:url};
   const makeDefault=projectNeedsDefaultRepository(project);
@@ -253,18 +268,24 @@ function projectWizardBasicHTML(w){
     `${pwField('默认 SOP',pwSelect(projectDefaultSOPField(d)),{required:true})}${owner}`);
   return projectWizardHeadHTML(w,'基本信息','只需填写项目名称即可创建，其余都有默认值。')+`<div class="pw-pane">${identity}${defaults}</div>`;
 }
-function projectWizardRepoHint(url){
+function projectWizardRepoHint(url,provider){
+  const meta=PROJECT_WIZARD_REPO_PROVIDERS[provider||'gitlab']||PROJECT_WIZARD_REPO_PROVIDERS.gitlab;
   const raw=String(url||'').trim(),info=raw?parseGongfengRepoURL(raw):null;
-  if(!raw)return '例如 https://github.com/owner/repo 或 git@gitlab.com:group/repo.git';
+  if(!raw)return meta.example;
+  // 粘了另一家的地址就先提醒，免得填完点添加才报错。
+  if(provider==='github'&&info&&info.provider!=='github')return `这是 ${escapeHTML(meta.name)} 标签，但这个地址不是 github.com 的仓库。切到 GitLab，或改填 GitHub 地址。`;
+  if(provider!=='github'&&info?.provider==='github')return '这个地址来自 GitHub，请切到上面的 GitHub 标签。';
   if(info?.provider==='ssh')return `识别为 Git SSH · <b>${escapeHTML(info.name)}</b>。请管理员信任该主机，并在个人配置中添加 Git SSH 密钥。`;
-  return info?`识别为 <b>${escapeHTML(info.name)}</b> · ${escapeHTML(repoDisplayPath(info,info.project))}`:'请输入 GitHub 链接或 Git SSH 地址';
+  return info?`识别为 <b>${escapeHTML(info.name)}</b> · ${escapeHTML(repoDisplayPath(info,info.project))}`:`请输入 ${escapeHTML(meta.name)} 链接或 Git SSH 地址`;
 }
 function projectWizardReposHTML(w){
   const project=projectWizardProject()||{},repos=projectWizardRepos();
   const list=repos.map(r=>{const path=r.cloneUrl||r.gongfengProjectId||'',name=r.name||path||r.id,shown=repoDisplayPath(parseGongfengRepoURL(r.provider==='ssh'?r.cloneUrl:r.webUrl||path),path);return `<div class="pw-repo" data-pw-repo="${escapeHTML(r.id)}"><span class="pw-repo-ic">${pwIcon('repo',14,1.9)}</span><b title="${escapeHTML(name)}">${escapeHTML(name)}</b><code title="${escapeHTML(shown)}">${escapeHTML(shown)}</code><small>${escapeHTML(r.defaultBranch||'main')}</small>${r.integrateBranch?`<small title="集成分支">${escapeHTML(r.integrateBranch)}</small>`:''}${r.id===project.defaultRepositoryId?'<small class="is-def">默认</small>':''}<button type="button" class="pw-repo-rm" data-pw-repo-remove="${escapeHTML(r.id)}" title="移除" aria-label="移除仓库 ${escapeHTML(name)}">${pwIcon('x',14)}</button></div>`}).join('');
+  const provider=projectWizardRepoProvider(w),meta=PROJECT_WIZARD_REPO_PROVIDERS[provider];
   const body=(list?`<div class="pw-repo-list">${list}</div>`:'')
-    +'<div data-github-repositories></div>'
-    +pwField('GitHub 链接或 Git SSH 地址',`<input class="pw-input pw-mono" id="pwRepoUrl" name="repoUrl" value="${escapeHTML(w.repo.url)}" placeholder="https://github.com/owner/repo" spellcheck="false" autocomplete="off">`,{for:'pwRepoUrl',hint:projectWizardRepoHint(w.repo.url),hintAttrs:' data-pw-repo-hint'})
+    +projectWizardProviderTabs(provider)
+    +(provider==='github'?'<div data-github-repositories></div>':'')
+    +pwField(meta.label,`<input class="pw-input pw-mono" id="pwRepoUrl" name="repoUrl" value="${escapeHTML(w.repo.url)}" placeholder="${escapeHTML(meta.placeholder)}" spellcheck="false" autocomplete="off">`,{for:'pwRepoUrl',hint:projectWizardRepoHint(w.repo.url,provider),hintAttrs:' data-pw-repo-hint'})
     +`<div class="pw-row2">${pwField('主分支',`<input class="pw-input pw-mono" id="pwRepoBranch" name="repoBranch" value="${escapeHTML(w.repo.branch)}" placeholder="main" spellcheck="false">`,{for:'pwRepoBranch'})}${pwField('集成分支',`<input class="pw-input pw-mono" id="pwRepoIntegrate" name="repoIntegrate" value="${escapeHTML(w.repo.integrate)}" placeholder="可选" spellcheck="false">`,{for:'pwRepoIntegrate'})}</div>`
     +`<div><button type="button" class="pw-btn pw-btn-outline pw-btn-sm" data-pw-action="add-repo"${w.saving?' disabled':''}>＋ 添加仓库</button></div>`;
   return projectWizardHeadHTML(w,'代码仓库','Agent 执行 SOP 时会克隆这些仓库并在工作分支上提交。第一个仓库会自动设为默认。')
@@ -348,7 +369,7 @@ function renderProjectWizard(){
   }
   document.body?.classList?.add('pw-open');
   bindUserSearches(host);
-  if(w.step==='repos'&&typeof mountGitHubRepoPicker==='function')mountGitHubRepoPicker(host.querySelector('[data-github-repositories]'),repository=>{
+  if(w.step==='repos'&&projectWizardRepoProvider(w)==='github'&&typeof mountGitHubRepoPicker==='function')mountGitHubRepoPicker(host.querySelector('[data-github-repositories]'),repository=>{
     w.repo.url=repository.html_url;w.repo.branch=repository.default_branch||'main';
     const url=host.querySelector('[name="repoUrl"]'),branch=host.querySelector('[name="repoBranch"]');
     url.value=w.repo.url;branch.value=w.repo.branch;syncProjectWizardField(url);
@@ -367,7 +388,7 @@ function syncProjectWizardField(t){
   const w=projectWizard,d=w.draft,name=t.name;
   if(name==='repoUrl'||name==='repoBranch'||name==='repoIntegrate'){
     w.repo[{repoUrl:'url',repoBranch:'branch',repoIntegrate:'integrate'}[name]]=t.value;
-    if(name==='repoUrl'){const hint=$('#projectWizard')?.querySelector('[data-pw-repo-hint]');if(hint)hint.innerHTML=projectWizardRepoHint(t.value)}
+    if(name==='repoUrl'){const hint=$('#projectWizard')?.querySelector('[data-pw-repo-hint]');if(hint)hint.innerHTML=projectWizardRepoHint(t.value,projectWizardRepoProvider(w))}
     return true;
   }
   if(name==='ownerId'||/^member-\d+$/.test(name)){
@@ -395,6 +416,18 @@ function bindProjectWizardHost(host){
     if(t.matches('[data-pw-backdrop]')){if(downOnBackdrop&&!w.saving)closeProjectWizard({force:w.step==='done'});downOnBackdrop=false;return}
     const sw=t.closest('[data-pw-color]');
     if(sw){w.draft.color=sw.dataset.pwColor;host.querySelectorAll('[data-pw-color]').forEach(b=>{const on=b===sw;b.classList.toggle('is-on',on);b.setAttribute('aria-pressed',String(on))});return}
+    const prov=t.closest('[data-pw-provider]');
+    if(prov){
+      const next=prov.dataset.pwProvider;
+      if(next!==projectWizardRepoProvider(w)){
+        // 两家的地址格式不通用，切换平台时清空已填地址，避免带着错的链接继续走。
+        w.repo.provider=next;w.repo.url='';w.error='';w.focus='repoUrl';
+        renderProjectWizard();
+        const input=$('#projectWizard')?.querySelector('[name="repoUrl"]');
+        input?.focus();
+      }
+      return;
+    }
     const rmRepo=t.closest('[data-pw-repo-remove]');if(rmRepo){projectWizardRemoveRepo(rmRepo.dataset.pwRepoRemove);return}
     const rmMember=t.closest('[data-pw-member-remove]');if(rmMember){projectWizardRemoveMember(Number(rmMember.dataset.pwMemberRemove));return}
     const action=t.closest('[data-pw-action]')?.dataset.pwAction;
