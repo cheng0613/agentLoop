@@ -126,6 +126,24 @@ func assistantGlobalSaveTool(tool string) bool {
 // 自动执行前注入可避免必然失败的写入。平台级资源不归属会话所在项目：
 // 不注入，并去掉模型误填的 projectId，否则确认卡片会把新建项目显示成
 // “项目：<当前项目>”。
+// errAssistantNoProject 说明项目内资源为什么写不进去，以及用户能点什么。
+// 个人对话没有项目范围时，模型硬写只会拿到保存端点的“需要 projectId”，
+// 用户看不出该做什么。
+const errAssistantNoProject = "当前对话没有绑定项目，无法创建或修改角色、SOP、需求等项目内资源：请让用户点顶栏或对话里的项目名称选择项目，选择后直接生效、不用重开对话；需要新项目时先经用户确认创建项目再继续"
+
+// assistantProjectScopedTool 判断保存类工具是否必须落在某个项目里：
+// 与 injectAssistantDraftProjectID 的分流保持同一份名单。
+func assistantProjectScopedTool(tool string) bool {
+	tool = strings.TrimSpace(tool)
+	if tool == "" || tool == "assistant_tasks_save" {
+		return false
+	}
+	if !strings.HasSuffix(tool, "_save") && tool != "workflows_clone" {
+		return false
+	}
+	return !assistantGlobalSaveTool(tool)
+}
+
 func injectAssistantDraftProjectID(tool string, body json.RawMessage, projectID string) json.RawMessage {
 	tool = strings.TrimSpace(tool)
 	projectID = strings.TrimSpace(projectID)

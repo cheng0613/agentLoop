@@ -3,6 +3,7 @@ package httpapi
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/url"
 	"sort"
@@ -179,6 +180,9 @@ func (h *assistantHandlers) callAssistantPlatform(ctx context.Context, user doma
 	// 写入工具的 projectId 由平台补齐：模型经常省略，保存端点却必填。
 	// 草稿路径（assistant_approval.go）已经补过；工具直调路径走这里，
 	// 之前漏了，于是「用对话建 SOP 的角色」会收到“角色需要 projectId”。
+	if !op.ReadOnly && assistantProjectScopedTool(op.Name) && strings.TrimSpace(projectID) == "" {
+		return "", errors.New(errAssistantNoProject)
+	}
 	if !op.ReadOnly {
 		input.Body = injectAssistantBodyProjectID(op.Name, input.Body, projectID)
 	}

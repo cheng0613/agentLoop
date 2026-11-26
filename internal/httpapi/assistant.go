@@ -1236,9 +1236,15 @@ func validateAssistantDraft(d *assistantDraft, projectID string) error {
 	}
 	if rawProject, exists := obj["projectId"]; exists {
 		got := strings.TrimSpace(fmt.Sprint(rawProject))
-		if got != "" && (projectID == "" || got != projectID) {
+		if got != "" && projectID == "" {
+			return errors.New(errAssistantNoProject)
+		}
+		if got != "" && got != projectID {
 			return errors.New("invalid draft scope")
 		}
+	}
+	if projectID == "" && assistantProjectScopedTool(d.Tool) {
+		return errors.New(errAssistantNoProject)
 	}
 	switch d.Tool {
 	case "workflows_save":

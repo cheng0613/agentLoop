@@ -3,6 +3,7 @@ package httpapi
 import (
 	"context"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"agentflow/internal/engine"
@@ -36,6 +37,28 @@ func TestAssistantToolSaveFillsChatProject(t *testing.T) {
 	agent, ok := st.Agent("sop-role")
 	if !ok || agent.ProjectID != "platform" {
 		t.Fatalf("agent should land in the chat project: %+v", agent)
+	}
+	// 没有项目的对话不该拿到保存端点的“角色需要 projectId”：
+	// 平台要直接说明用户点哪里，模型也不必再猜一个项目塞进 body。
+	if _, err := h.callAssistantPlatform(ctx, user, "", assistantMCPCall{
+		Tool:      "agents_save",
+		Arguments: map[string]any{"body": map[string]any{"id": "loose-role", "name": "无项目角色"}},
+	}); err == nil || !strings.Contains(err.Error(), "没有绑定项目") {
+		t.Fatalf("a project-less chat must explain the missing project, got %v", err)
+	}
+	if _, ok := st.Agent("loose-role"); ok {
+		t.Fatal("no agent may be created without a project")
+	}
+	// 读取工具在个人对话里照常可用。
+	if _, err := h.callAssistantPlatform(ctx, user, "", assistantMCPCall{Tool: "agents_list"}); err != nil {
+		t.Fatalf("reads should still work without a project: %v", err)
+	}
+	// 平台级资源（新建项目）不受影响。
+	if _, err := h.callAssistantPlatform(ctx, user, "", assistantMCPCall{
+		Tool:      "projects_save",
+		Arguments: map[string]any{"body": map[string]any{"id": "loose-project", "name": "无项目也能建项目"}},
+	}); err != nil {
+		t.Fatalf("global saves should still work without a project: %v", err)
 	}
 	// 模型显式写到别的项目时必须继续被拦住，不能靠补齐蒙混过去。
 	if _, err := h.callAssistantPlatform(ctx, user, "platform", assistantMCPCall{
