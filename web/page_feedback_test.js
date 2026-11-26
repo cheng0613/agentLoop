@@ -1,5 +1,7 @@
 const assert = require('assert');
 const path = require('path');
+const fs = require('fs');
+const os = require('os');
 const { createDOM } = require('./hui_fake_dom');
 
 (async () => {
@@ -37,7 +39,7 @@ const { createDOM } = require('./hui_fake_dom');
   const app = dom.html(`<main><section class="page-view active" id="runsView"><div id="biz"><ul><li>a</li><li data-row="2">b</li><li>c</li></ul><section><p>first</p><p>second paragraph</p></section><button id="danger">删除</button><button data-view="issues" aria-label="需求列表"><svg viewBox="0 0 16 16"><g><path d="M1 1h4"></path><path d="M1 5h4"></path></g></svg></button><span class="ico"><svg><path d="M0 0h1"></path></svg></span></div></section></main>`);
 
   dom.load(path.join(__dirname, 'app/page-feedback.js'));
-  const api = window.AgentFlowPageFeedback;
+  let api = window.AgentFlowPageFeedback;
   const T = api._test;
   const $ = sel => document.querySelector(sel);
   const press = (type, init = {}) => {
@@ -79,8 +81,29 @@ const { createDOM } = require('./hui_fake_dom');
   assert.strictEqual(T.cssSelector(app.querySelector('#danger'), document), '#danger', 'ids win');
   assert.strictEqual(T.cssSelector(li, document), 'li[data-row="2"]', 'data-* attributes come before positions');
 
-  // --- visibility follows the signed-in user ---
-  assert.ok(!$('.fb-fab'), 'no entry without a user');
+  // --- the corner entry is off in the product UI ---
+  assert.strictEqual(T.entryEnabled(), false, 'the corner entry stays hidden in the product UI');
+  window.state.currentUser = { id: 7, loginName: 'alice', chineseName: '爱丽丝', isGuest: false };
+  api.sync();
+  api.sync();
+  assert.ok(!$('.fb-root'), 'nothing is mounted while the entry is off');
+  assert.ok(!$('.fb-fab'), 'no floating button is drawn in the bottom-right corner');
+  // The widget keeps working once the entry is switched back on; the fake DOM
+  // re-loads the module so the compile-time flag can differ per load.
+  const mountFeedback = () => {
+    const flagged = path.join(os.tmpdir(), 'page-feedback-entry-on.js');
+    fs.writeFileSync(flagged, fs.readFileSync(path.join(__dirname, 'app/page-feedback.js'), 'utf8')
+      .replace('const FB_ENTRY_ENABLED = false;', 'const FB_ENTRY_ENABLED = true;'));
+    dom.load(flagged);
+    const mounted = window.AgentFlowPageFeedback;
+    mounted.sync();
+    return mounted;
+  };
+
+  // --- visibility follows the signed-in user (entry switched back on) ---
+  api = mountFeedback();
+  assert.strictEqual(api._test.entryEnabled(), true, 'the patched copy has the entry on');
+  assert.strictEqual(document.querySelectorAll('.fb-fab').length, 1, 'the entry mounts for a signed-in user');
   window.state.currentUser = { isGuest: true, loginName: 'guest' };
   api.sync();
   assert.ok(!$('.fb-fab'), 'guests never see the entry');
@@ -132,7 +155,7 @@ const { createDOM } = require('./hui_fake_dom');
   assert.ok(!composer.contains(fileInput));
   fileInput.files = [img('logo.svg', 'image/svg+xml'), img('a.png')];
   fileInput.dispatchEvent(dom.event('change', { bubbles: true }));
-  assert.strictEqual(T.state().images, 1, 'svg is refused, png accepted');
+  assert.strictEqual(api._test.state().images, 1, 'svg is refused, png accepted');
   assert.ok($('.fb-err').classList.contains('show'));
   assert.strictEqual($('.fb-err').textContent, '仅支持 PNG / JPEG / GIF / WebP 图片');
   dom.advance(2600);
@@ -145,16 +168,16 @@ const { createDOM } = require('./hui_fake_dom');
   $('.fb-text').dispatchEvent(textPaste);
   assert.ok(!textPaste.defaultPrevented, 'text pastes into the box');
   composer.dispatchEvent(dom.event('drop', { bubbles: true, dataTransfer: { files: [img('big.png', 'image/png', 6 * 1024 * 1024), img('c.gif', 'image/gif'), img('d.webp', 'image/webp')] } }));
-  assert.strictEqual(T.state().images, 4);
+  assert.strictEqual(api._test.state().images, 4);
   assert.strictEqual($('.fb-err').textContent, 'big.png 超过 5MB');
   composer.dispatchEvent(dom.event('drop', { bubbles: true, dataTransfer: { files: [img('e.jpg', 'image/jpeg'), img('f.png')] } }));
-  assert.strictEqual(T.state().images, 5);
+  assert.strictEqual(api._test.state().images, 5);
   assert.ok($('.fb-add-image').hidden, 'the image button hides at 5');
   assert.strictEqual($('.fb-count').textContent, '5/5');
   assert.strictEqual($('.fb-err').textContent, '最多 5 张图片');
   $('.fb-atts').querySelectorAll('.fb-thumb')[4].querySelector('button').click();
   dom.advance(200);
-  assert.strictEqual(T.state().images, 4);
+  assert.strictEqual(api._test.state().images, 4);
   assert.deepStrictEqual(revoked, ['blob:e.jpg'], 'removing a thumbnail revokes its object URL');
   assert.ok(!$('.fb-add-image').hidden);
 
@@ -162,7 +185,7 @@ const { createDOM } = require('./hui_fake_dom');
   let businessClicks = 0;
   second.addEventListener('click', () => businessClicks++);
   $('.fb-pick').click();
-  assert.ok(T.state().picking);
+  assert.ok(api._test.state().picking);
   assert.ok(!$('.fb-panel').classList.contains('open'), 'the card steps aside while picking');
   assert.ok($('.fb-pickbar').classList.contains('show'));
   assert.ok(fab.classList.contains('is-hidden'));
@@ -175,9 +198,9 @@ const { createDOM } = require('./hui_fake_dom');
   assert.ok($('.fb-hl span').textContent.startsWith('p '));
   second.dispatchEvent(dom.event('click', { bubbles: true, clientX: 140, clientY: 120 }));
   assert.strictEqual(businessClicks, 0, 'page clicks do not reach business handlers while picking');
-  assert.ok(!T.state().picking);
+  assert.ok(!api._test.state().picking);
   assert.ok($('.fb-panel').classList.contains('open'), 'the card comes back');
-  const picked = T.state().element;
+  const picked = api._test.state().element;
   assert.strictEqual(document.querySelectorAll(picked.selector)[0], second);
   assert.strictEqual(picked.tag, 'p');
   assert.strictEqual(picked.text, 'second paragraph');
@@ -188,8 +211,8 @@ const { createDOM } = require('./hui_fake_dom');
 
   $('.fb-repick').click();
   key(document.body, 'Escape');
-  assert.ok(!T.state().picking, 'Esc leaves picking');
-  assert.strictEqual(T.state().element, picked, 'Esc keeps the earlier annotation');
+  assert.ok(!api._test.state().picking, 'Esc leaves picking');
+  assert.strictEqual(api._test.state().element, picked, 'Esc keeps the earlier annotation');
 
   const iconButton = app.querySelector('[data-view="issues"]');
   const iconPath = iconButton.querySelectorAll('path')[1];
@@ -202,7 +225,7 @@ const { createDOM } = require('./hui_fake_dom');
   iconPath.dispatchEvent(dom.event('mousemove', { bubbles: true }));
   assert.ok($('.fb-hl span').textContent.startsWith('button '), 'hovering an icon highlights its button, not the inner path');
   iconPath.dispatchEvent(dom.event('click', { bubbles: true, clientX: 20, clientY: 20 }));
-  const iconPick = T.state().element;
+  const iconPick = api._test.state().element;
   assert.strictEqual(iconPick.tag, 'button', 'clicking an icon picks the interactive ancestor');
   assert.strictEqual(document.querySelectorAll(iconPick.selector)[0], iconButton);
   assert.strictEqual(iconPick.selector, 'button[data-view="issues"]');
@@ -212,7 +235,7 @@ const { createDOM } = require('./hui_fake_dom');
   const bareIcon = app.querySelector('.ico path');
   $('.fb-repick').click();
   bareIcon.dispatchEvent(dom.event('click', { bubbles: true }));
-  assert.strictEqual(T.state().element.tag, 'span', 'a non-interactive icon resolves to the svg parent');
+  assert.strictEqual(api._test.state().element.tag, 'span', 'a non-interactive icon resolves to the svg parent');
 
   const frameDom = createDOM();
   const frameButton = frameDom.html('<div id="wb"><button data-testid="send">发送</button></div>').querySelector('button');
@@ -227,14 +250,14 @@ const { createDOM } = require('./hui_fake_dom');
   frameButton.dispatchEvent(frameDom.event('mousemove', { bubbles: true }));
   assert.strictEqual($('.fb-hl').style.left, 307 + 'px', 'the highlight adds the iframe offset');
   frameButton.dispatchEvent(frameDom.event('click', { bubbles: true, clientX: 15, clientY: 25 }));
-  const inFrame = T.state().element;
+  const inFrame = api._test.state().element;
   assert.strictEqual(inFrame.inFrame, true);
   assert.strictEqual(inFrame.selector, 'button[data-testid="send"]');
   assert.strictEqual(JSON.stringify(inFrame.point), '{"x":315,"y":75}');
   assert.strictEqual(inFrame.rect.x, 310);
   assert.ok($('.fb-el-text').textContent.includes('工作台内'));
   $('.fb-clear-el').click();
-  assert.strictEqual(T.state().element, null);
+  assert.strictEqual(api._test.state().element, null);
   assert.ok(!$('.fb-el').classList.contains('has'));
 
   // --- submit: 401 keeps the draft, FormData has no submitter ---
@@ -249,7 +272,7 @@ const { createDOM } = require('./hui_fake_dom');
   assert.strictEqual(requests[0].init.method, 'POST');
   assert.strictEqual($('.fb-err').textContent, '登录已失效，请重新登录后提交');
   assert.ok($('.fb-text').value.includes('按钮错位'), 'the draft is kept on 401');
-  assert.strictEqual(T.state().images, 4, 'images are kept on 401');
+  assert.strictEqual(api._test.state().images, 4, 'images are kept on 401');
   const entries = requests[0].init.body.entries;
   const payload = JSON.parse(entries.find(e => e.name === 'payload').value);
   assert.strictEqual(payload.title, '按钮错位');
@@ -285,7 +308,7 @@ const { createDOM } = require('./hui_fake_dom');
   assert.ok(!$('.fb-panel').classList.contains('open'), 'the card closes after 1.6s');
   dom.advance(300);
   assert.strictEqual($('.fb-text').value, '', 'the draft clears after success');
-  assert.strictEqual(T.state().images, 0);
+  assert.strictEqual(api._test.state().images, 0);
   assert.ok(!$('.fb-done').classList.contains('show'));
 
   // --- drag into the trash ---
@@ -324,13 +347,13 @@ const { createDOM } = require('./hui_fake_dom');
   press('pointerup', hot);
   fab.click();
   assert.ok(!$('.fb-panel').classList.contains('open'), 'releasing after Esc does not open the card');
-  assert.ok(!T.state().trashed);
+  assert.ok(!api._test.state().trashed);
   dom.advance(600);
 
   press('pointerdown', start);
   press('pointermove', hot);
   press('pointercancel', hot);
-  assert.ok(!T.state().trashed && fab.classList.contains('returning'), 'pointercancel springs back');
+  assert.ok(!api._test.state().trashed && fab.classList.contains('returning'), 'pointercancel springs back');
   dom.advance(600);
 
   press('pointerdown', start);
@@ -364,7 +387,7 @@ const { createDOM } = require('./hui_fake_dom');
   press('pointerup', hot);
   dom.advance(360 + 4000);
   assert.ok(!$('.fb-toast').classList.contains('show'), 'the toast leaves after 4s');
-  assert.ok(T.state().trashed);
+  assert.ok(api._test.state().trashed);
 
   // --- signing out removes everything ---
   window.state.currentUser = { isGuest: true, loginName: 'guest' };

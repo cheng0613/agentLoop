@@ -50,7 +50,7 @@ func TestTopbarHarnessStylesheet(t *testing.T) {
 		"backdrop-filter: blur(22px);",
 		"height: 56px;",
 		".topbar .command-trigger { height: 34px !important;",
-		"border-radius: 9px !important;",
+		"border-radius: 10px !important;",
 		".topbar .theme-toggle { box-sizing: border-box; width: 32px; height: 32px;",
 		"border: 0; border-radius: 6px; background: transparent;",
 		"--topbar-hover: color-mix(in srgb, var(--text) 5%, transparent);",

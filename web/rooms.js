@@ -393,7 +393,7 @@ function roomDispatchHTML(message, author) {
     const current = (message.runCurrent || []).length ? '正在：' + message.runCurrent.join('、') : '';
     run = `<div class="room-run ${escapeHTML(status)}"><div class="room-run-head"><b>${escapeHTML(message.workflowName || 'SOP')}</b><span>${escapeHTML(roomRunStatusLabel(status))}${total ? ` · ${done}/${total} 步` : ''}</span></div><div class="room-run-track"><i style="width:${pct}%"></i></div>${current ? `<small>${escapeHTML(current)}</small>` : ''}</div>`;
   } else if (!message.dispatchError && !message.workflowId) {
-    run = '<small class="room-card-note">当时只指定了角色，没有启动 SOP</small>';
+    run = '<small class="room-card-note">当时只指定了伙伴，没有启动 SOP</small>';
   }
   const head = message.lane ? `${author} 并行派发` : `${author} 建了 Issue`;
   const actions = `<div class="room-card-actions"><button type="button" class="button ghost small" data-open-issue="${escapeHTML(message.issueId)}">打开 Issue</button>${message.runId ? `<button type="button" class="button ghost small" data-open-run="${escapeHTML(message.runId)}">查看运行</button>` : ''}</div>`;
@@ -466,7 +466,7 @@ function roomGuideHTML() {
   const noSOP = !roomWorkflowChoices().length;
   return `<div class="room-guide">
     <h2>${escapeHTML(roomGreeting())}</h2>
-    <p class="room-guide-lead">在这里聊天，或者把一条需求派给 SOP。角色写在流程里，不用再选。</p>
+    <p class="room-guide-lead">在这里聊天，或者把一条需求派给 SOP。伙伴写在流程里，不用再选。</p>
     <ol>
       <li><b>聊天</b><span>回车发送，Shift+Enter 换行。<code>@</code> 用来提醒同事。</span></li>
       <li><b>建单</b><span>切到「建单」，选一条或多条 SOP，第一行写标题，回车就派发。</span></li>

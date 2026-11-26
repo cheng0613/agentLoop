@@ -11,7 +11,7 @@ function source(name) {
 }
 function badgeContext(api) {
   const badge = {hidden: true, textContent: ''};
-  const context = {badge, state: {currentUser: null, data: {runs: []}}, $: sel => sel === '#approvalNavBadge' ? badge : null, scopedRuns: r => r, api};
+  const context = {badge, state: {currentUser: null, data: {runs: []}}, $: sel => sel === '#railApprovalBadge' ? badge : null, scopedRuns: r => r, api};
   vm.createContext(context);
   for (const name of ['approvalItems', 'updateApprovalBadge', 'preloadApprovalBadge']) vm.runInContext(source(name), context);
   return context;

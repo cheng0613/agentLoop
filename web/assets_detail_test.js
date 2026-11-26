@@ -68,7 +68,7 @@ assert.ok(own.includes('class="asset-card" role="link" tabindex="0" data-asset-i
 assert.ok(own.includes('<span class="asset-status "><i></i>未共享</span>'), own);
 assert.ok(own.includes('编辑<i data-icon="chevron-right">'), own);
 assert.ok(own.includes('data-icon="gate"'), 'rules use the gate icon');
-assert.ok(own.includes('优先级 110') && own.includes('全局 · 2 个 SOP') && own.includes('1 个角色引用'), own);
+assert.ok(own.includes('优先级 110') && own.includes('全局 · 2 个 SOP') && own.includes('1 个伙伴引用'), own);
 const shared = ctx.assetCardHTML(ctx.state.data.rules[1]);
 assert.ok(shared.includes('<span class="asset-status is-on"><i></i>已共享</span>'), shared);
 assert.ok(shared.includes('暂无说明') && shared.includes('未被引用'), shared);
@@ -122,7 +122,7 @@ assert.ok(head.includes('data-asset-delete disabled aria-disabled="true"'));
 assert.ok(head.includes('共享状态的规则不能删除，请先取消共享'), 'shared reason is written out');
 
 head = ctx.assetDetailHeadHTML(ctx.state.data.rules[0], {});
-assert.ok(head.includes('data-asset-delete disabled') && head.includes('仍被 1 个角色引用（需求澄清）'), head);
+assert.ok(head.includes('data-asset-delete disabled') && head.includes('仍被 1 个伙伴引用（需求澄清）'), head);
 
 reset('sandboxes', { sandboxes: [{ id: 'generic-docker', name: '通用 Docker', projectId: 'p1', driver: 'docker' }] });
 head = ctx.assetDetailHeadHTML(ctx.state.data.sandboxes[0], {});

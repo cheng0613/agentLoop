@@ -28,10 +28,10 @@ func TestRunsRowSpacing(t *testing.T) {
 			"grid-template-columns:28px minmax(0,1fr) 104px 148px 64px 64px;",
 			"gap:16px;",
 			"min-height:72px;",
-			"padding:14px 16px;",
+			"padding:16px;",
 			"box-shadow:inset 0 -1px 0 var(--rl-line-soft);",
 		},
-		"#runsView .run-row-meta":  {"margin-top:6px;", "gap:6px;", "font-size:12px;"},
+		"#runsView .run-row-meta":  {"margin-top:8px;", "gap:8px;", "font-size:12px;"},
 		"#runsView .run-row-title": {"font-size:14px;", "text-overflow:ellipsis;", "white-space:nowrap"},
 	} {
 		body := cssRuleBody(t, css, selector)

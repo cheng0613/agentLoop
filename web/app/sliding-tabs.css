@@ -18,7 +18,7 @@
   gap: 0 !important;
   flex-wrap: nowrap !important;
   border: 0 !important;
-  border-radius: 11px !important;
+  border-radius: 10px !important;
   background: color-mix(in srgb, var(--sliding-text) 5%, var(--sliding-surface)) !important;
   overflow-x: auto;
   overflow-y: hidden;
@@ -68,7 +68,7 @@
   flex: 1 0 auto;
   min-width: 0;
   margin: 0 !important;
-  gap: 6px !important;
+  gap: 8px !important;
   border: 0 !important;
   background: transparent !important;
   color: var(--sliding-muted) !important;
@@ -84,8 +84,8 @@
 .sliding-tabs[data-sliding-tabs] > [data-sliding-tab] {
   height: 40px !important;
   min-height: 40px !important;
-  padding: 8px 6px !important;
-  border-radius: 7px !important;
+  padding: 8px 8px !important;
+  border-radius: 6px !important;
   font-size: 14px !important;
   line-height: 22px !important;
 }
@@ -96,7 +96,7 @@
   height: 36px !important;
   min-height: 36px !important;
   padding: 4px !important;
-  border-radius: 9px !important;
+  border-radius: 10px !important;
 }
 
 .sliding-tabs[data-sliding-tabs][data-sliding-compact] > [data-sliding-indicator] {

@@ -220,7 +220,7 @@ function projectAdminFormHTML(d,ctx){
   // 项目级模型默认值：只选「用哪个 CLI 与模型」，不存任何密钥。
   // 密钥统一来自平台管理里的共享凭据，这样凭据集中管理与审计，
   // 项目所有者仍能统一本项目的模型口径。
-  const modelPanel=paSection('默认执行器与模型','本项目里没有单独指定执行器的角色和节点，会使用这里的默认值。角色或节点自己配了执行器的，仍以它们为准。',`<div class="pa-rows">
+  const modelPanel=paSection('默认执行器与模型','本项目里没有单独指定执行器的伙伴和节点，会使用这里的默认值。角色或节点自己配了执行器的，仍以它们为准。',`<div class="pa-rows">
       ${paRow('默认执行器','留空则用 CodeBuddy。可选范围是平台已配置共享凭据的 CLI。',`<select class="pa-input" name="defaultExecutorId">${paExecutorOptions(d.defaultExecutorId)}</select>`)}
       ${paRow('默认模型','留空则用执行器自己的默认模型。',`<input class="pa-input mono" name="defaultModel" value="${escapeHTML(d.defaultModel||'')}" placeholder="例如 gpt-4o，留空用执行器默认">`)}
     </div>`+paSection('密钥来源','',`<div class="pa-rows"><p class="pa-hint">模型密钥由平台管理员在「平台管理 → 共享模型凭据」统一维护，项目里不保存任何密钥。成员若在个人配置里填了自己的 Key，仍优先使用个人的。</p></div>`));

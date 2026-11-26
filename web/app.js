@@ -761,7 +761,7 @@ async function hydrateGenericWorkflowRoles(wf=state.workflow){
     // 不要把失败记成「已加载」：那个标记是用来跳过重复请求的，
     // 一旦写上，这个模板就再也不会重拉，门禁会一直显示成没有配置。
     if(state.workflow?.id===id)clearGenericTemplateAgents();
-    toast(e.message||'加载通用模板角色失败');
+    toast(e.message||'加载通用模板伙伴失败');
     return false;
   }
 }
@@ -1009,21 +1009,19 @@ function bind(){
     }else switchView(btn.dataset.view);
   });
   $('#settingsSidebarToggle')?.addEventListener('click',()=>{cancelSettingsRouteTransition();setSettingsSidebarExpanded(!settingsSidebarExpanded())});
-  // rail 默认展开；窄屏一律收起（放不下 304px），且不覆盖用户的选择。
-  setPlatformRailExpanded(railExpandable() && initialRailExpanded(), {persist:false});
-  matchMedia('(min-width:1001px)').addEventListener('change',event=>{
-    if(!event.matches)setPlatformRailExpanded(false,{persist:false});
-  });
-  $('#railSidebarToggle')?.addEventListener('click',()=>{
-    setPlatformRailExpanded(!platformRailExpanded());
-  });
+  // 品牌标记回到 AI 工作台（设计稿里它是图标栏顶部唯一的品牌入口）。
+  $('#railBrand')?.addEventListener('click',()=>switchView('collaboration'));
   // 待我确认：改为弹窗，不再占用一个独立页面。
   $('#railApprovalsBtn')?.addEventListener('click',()=>openApprovalsDialog());
   bindApprovalsDialog();
   // 前进/后退：走浏览器的历史栈，与 hash 路由（applyRoute）保持一致。
+  // 主入口在图标栏顶部工具条（设计稿位置）；窄屏图标栏整体隐藏，顶栏左侧
+  // 留了一对同名按钮顶上，宽屏时它们是隐藏的。
   $('#railBackBtn')?.addEventListener('click',()=>history.back());
   $('#railForwardBtn')?.addEventListener('click',()=>history.forward());
-  syncRailHistoryButtons();
+  $('#topbarBackBtn')?.addEventListener('click',()=>history.back());
+  $('#topbarForwardBtn')?.addEventListener('click',()=>history.forward());
+  initRailHistory();
   window.addEventListener('popstate',syncRailHistoryButtons);
   window.addEventListener('locationchange',syncRailHistoryButtons);
   document.addEventListener('click',event=>{
@@ -1064,7 +1062,7 @@ function bind(){
   };
   $$('.canvas-view-toggle [data-flow-view]').forEach(btn=>btn.onclick=()=>setFlowView(btn.dataset.flowView));
   const refreshRunnersBtn=$('#refreshRunners');if(refreshRunnersBtn)refreshRunnersBtn.onclick=()=>refreshRunners();
-  $('#langToggle').onclick=()=>window.lfSetLang(window.lfLang()==='en'?'zh':'en');
+  // 语言切换已移入个人信息弹窗，由 workbench.js 的 bindLangSegment 绑定。
   $('#themeToggle').onclick=toggleTheme;renderThemeToggle();
   const profileWrap = $('#userProfileWrap');
   const userBadge = $('#userBadge');
@@ -1102,8 +1100,15 @@ function bind(){
       }
     });
   }
-  // 全局搜索的唯一入口在 rail。顶栏那个搜索框已移除，⌘K 仍然有效。
-  $('#railSearchBtn').onclick=openCommandPalette;
+  // 全局搜索的入口是顶栏正中的输入框：它只负责唤起命令面板（面板里另有
+  // 真正的输入框），点一下或按 Enter / 空格 / ↓ 都会打开。⌘K 同样有效。
+  const topbarSearch=$('#topbarSearch');
+  if(topbarSearch){
+    topbarSearch.addEventListener('pointerdown',event=>{event.preventDefault();openCommandPalette()});
+    topbarSearch.addEventListener('keydown',event=>{
+      if(event.key==='Enter'||event.key===' '||event.key==='ArrowDown'||event.key==='ArrowUp'){event.preventDefault();openCommandPalette()}
+    });
+  }
   $('#commandPalette').onclick=e=>{if(e.target===$('#commandPalette'))closeCommandPalette()};
   $('#commandSearch').oninput=renderCommandResults;
   $('#commandResults').onclick=e=>{const item=e.target.closest('[data-command-index]');if(item)executeCommand(Number(item.dataset.commandIndex))};
@@ -1804,29 +1809,54 @@ function setSettingsSidebarExpanded(expanded){
     });
   }
 }
-// rail 默认展开。展开态持久化：用户收起过一次，下次进来保持收起。
-const RAIL_EXPANDED_KEY='agentflow.railExpanded';
-function initialRailExpanded(){
-  try{
-    const saved=localStorage.getItem(RAIL_EXPANDED_KEY);
-    if(saved!==null)return saved==='1';
-  }catch{}
-  return true; // 首次进入默认展开
-}
-// 窄屏放不下展开态：这类视口一律收起，也不覆盖用户的选择。
-function railExpandable(){return matchMedia('(min-width:1001px)').matches}
 // 前进/后退按钮的可用状态。浏览器不暴露可读的历史长度（history.length 含
-// 其他标签页），所以跟着自己的 hash 路由记录走：initRailHistory 记下每次
-// pushState 的序号，这里比较当前序号与首尾。
+// 其他标签页），所以跟着自己的 hash 路由记录走：persistView 每次压栈带上
+// 递增的 railSeq，这里比较当前序号与见过的最大序号。
+function railSeqNow(){
+  const seq=history.state&&Number(history.state.railSeq);
+  return Number.isFinite(seq)?seq:0;
+}
 function syncRailHistoryButtons(){
-  const back=$('#railBackBtn'), forward=$('#railForwardBtn');
-  if(!back||!forward)return;
-  const seq=(history.state&&Number(history.state.railSeq))||0;
-  const max=railHistoryMax||seq;
-  back.disabled=seq<=0;
-  forward.disabled=seq>=max;
+  const seq=railSeqNow();
+  const canBack=seq>0;
+  const canForward=seq<(railHistoryMax>seq?railHistoryMax:seq);
+  for(const id of ['rail','topbar']){
+    const back=$(`#${id}BackBtn`), forward=$(`#${id}ForwardBtn`);
+    if(back)back.disabled=!canBack;
+    if(forward)forward.disabled=!canForward;
+  }
 }
 let railHistoryMax=0;
+let railHistoryInstalled=false;
+// 路由、抽屉、资产详情各自都在改 URL。与其在十几处记得传 railSeq，不如
+// 给 history 的两个方法套一层：压栈自动 +1 并记下最大序号，替换沿用当前
+// 序号。这样任何一处调用 history.* 都不会把返回按钮的账本弄丢。
+function installRailHistory(){
+  if(railHistoryInstalled)return;
+  railHistoryInstalled=true;
+  const rawPush=history.pushState.bind(history);
+  const rawReplace=history.replaceState.bind(history);
+  history.pushState=(state,title,url)=>{
+    const seq=railSeqNow()+1;
+    rawPush(Object.assign({},(state&&typeof state==='object')?state:{},{railSeq:seq}),title,url);
+    if(seq>railHistoryMax)railHistoryMax=seq;
+    syncRailHistoryButtons();
+  };
+  history.replaceState=(state,title,url)=>{
+    rawReplace(Object.assign({},(state&&typeof state==='object')?state:{},{railSeq:railSeqNow()}),title,url);
+    syncRailHistoryButtons();
+  };
+}
+// 首次进入时给当前记录补一个基序号（0），否则后退按钮永远算不出「有上一页」。
+function initRailHistory(){
+  const current=history.state||{};
+  if(current.railSeq===undefined){
+    try{history.replaceState(Object.assign({},current,{railSeq:0}),'')}catch{}
+  }
+  installRailHistory();
+  railHistoryMax=Math.max(railHistoryMax,railSeqNow());
+  syncRailHistoryButtons();
+}
 
 // 待我确认：从独立页面改成弹窗。内容仍渲染进 #approvalsView 里那几个
 // 固定容器（#approvalStats/#approvalBatch/#approvalList），所以
@@ -1858,26 +1888,7 @@ function bindApprovalsDialog(){
     if(event.key==='Escape'&&host.classList.contains('open'))closeApprovalsDialog();
   });
 }
-function platformRailExpanded(){return document.body.classList.contains('platform-rail-expanded')}
-function setPlatformRailExpanded(expanded,{persist=true}={}){
-  expanded=!!expanded;
-  document.body.classList.toggle('platform-rail-expanded',expanded);
-  if(persist){try{localStorage.setItem(RAIL_EXPANDED_KEY,expanded?'1':'0')}catch{}}
-  const button=$('#railSidebarToggle');
-  if(!button)return;
-  const label=expanded?'只显示图标':'展开导航';
-  button.disabled=false;
-  button.removeAttribute('aria-disabled');
-  button.removeAttribute('title');
-  button.setAttribute('aria-controls','platformRail');
-  button.setAttribute('aria-expanded',String(expanded));
-  button.setAttribute('aria-label',label);
-  if(expanded)button.removeAttribute('data-tooltip');
-  else button.dataset.tooltip=label;
-  const text=button.querySelector('.rail-label');
-  if(text)text.textContent=label;
-}
-function viewTitles(){return {management:'设置',collaboration:'工作台',dashboard:'项目',projectRoom:'项目',issues:'需求',aiSchedules:'定时任务',bots:'通道管理',assistant:'AI 助手',runs:'运行记录',approvals:'待我确认',sops:'流程',flow:'流程设计',agents:'角色',mcp:'能力资产',rules:'能力资产',skills:'能力资产',dockerfiles:'环境资产',environments:'环境资产',sandboxes:'环境资产',observability:'统计',projects:'项目配置',platform:'平台管理',runners:'执行机器',settings:'个人配置',access:'访问密钥',guide:'访问密钥'}}
+function viewTitles(){return {management:'设置',collaboration:'工作台',dashboard:'项目',projectRoom:'项目',issues:'看板',aiSchedules:'定时任务',bots:'通道管理',assistant:'AI 助手',runs:'运行记录',approvals:'待我确认',sops:'流程',flow:'流程设计',agents:'伙伴',mcp:'能力资产',rules:'能力资产',skills:'能力资产',dockerfiles:'环境资产',environments:'环境资产',sandboxes:'环境资产',observability:'运行分析',projects:'项目配置',platform:'平台管理',runners:'执行机器',settings:'个人配置',access:'访问密钥',guide:'访问密钥'}}
 // 设置侧栏只列一级入口；被合并进同一页的子视图（能力资产、环境资产的类型 Tab，
 // 从流程模板打开的流程设计）按 data-nav-match 高亮它们所属的入口。
 function settingsNavMatches(btn,name){return btn.dataset.view===name||String(btn.dataset.navMatch||'').split(/\s+/).includes(name)}
@@ -2012,7 +2023,8 @@ function persistView(name,push=false){
   }
   if(location.hash===next)return;
   // push=true 时压入新历史记录，让浏览器「后退」能在平台页面间回退；
-  // 否则原地替换，避免 boot 时把首个视图压栈。
+  // 否则原地替换，避免 boot 时把首个视图压栈。两条路径都带 railSeq，
+  // 图标栏与顶栏的返回按钮据此判断有没有上一页。
   if(push)history.pushState(null,'',next);
   else history.replaceState(null,'',next);
 }
@@ -2063,10 +2075,12 @@ function switchView(name){
   $('#managementEntry')?.classList.toggle('active', isPureManagement);
   $('#railSettingsEntry')?.classList.toggle('active', isPureManagement);
   // 这些视图占满整宽、不渲染侧栏。凡是 rail 一级入口都应当在这里，
-  // 页面自己管理内部布局（流程设计有自己的角色面板，角色页是单行列表）。
+  // 页面自己管理内部布局（流程设计有自己的伙伴面板，伙伴页是工卡墙）。
   // 移出设置区时两处都要改：settingsManagementViews 与 noSidebarViews，
   // 只改前者会留下一个空的侧栏容器。
-  const noSidebarViews = ['issues', 'approvals', 'observability', 'sops', 'flow', 'agents', 'dashboard', 'projectRoom'];
+  // AI 工作台也占满整宽（它的 iframe 自己管布局），所以要一起列进来，
+  // 否则外壳会多留一列侧栏、顶栏与内容区整体右移 304px。
+  const noSidebarViews = ['issues', 'approvals', 'observability', 'sops', 'flow', 'agents', 'dashboard', 'projectRoom', 'collaboration'];
   document.body.classList.toggle('no-sidebar', noSidebarViews.includes(name));
   document.body.classList.toggle('chat-next-active', name==='collaboration');
   if(name==='collaboration'||isPureManagement)mountNativeChat();

@@ -29,8 +29,12 @@ assert.match(html,/select name="workflowId"/);
 assert.match(html,/已失效：deleted-sop/);
 assert.match(html,/value="new-sop"/);
 assert.match(html,/value="generic-backend-delivery"/);
-assert.ok(!html.includes('value="foreign"'));
-assert.match(ctx.projectDefaultSOPField({}),/value="generic-backend-delivery" selected/);
+// 默认 SOP 现在列出全部现有流程（含其他项目的），选中后会自动复制一份到本项目。
+assert.match(html,/value="foreign"/);
+// 新项目草稿预置的通用模板在部署里存在时保持选中；不存在的预设按「未选」处理。
+assert.match(ctx.projectDefaultSOPField({workflowId:"generic-backend-delivery"}),/value="generic-backend-delivery" selected/);
+assert.doesNotMatch(ctx.projectDefaultSOPField({workflowId:"absent-sop"}),/selected/, '未知预设不假装选中');
+
 
 for(const p of [
   {sopBindings:[{workflowId:"old",order:1},{workflowId:"next",order:2}]},

@@ -61,4 +61,11 @@ func TestPageFeedbackIsLoadedAndKeepsNoBrowserState(t *testing.T) {
 	if m := regexp.MustCompile(`localStorage\.|sessionStorage\.|document\.cookie|indexedDB`).Find(js); m != nil {
 		t.Errorf("page-feedback.js must keep its state in memory only, found %q", m)
 	}
+	// 产品上不露出这个入口：脚本照常加载，但角落按钮不挂载。
+	if !strings.Contains(string(js), "const FB_ENTRY_ENABLED = false;") {
+		t.Error("page-feedback.js must keep the corner entry switched off (FB_ENTRY_ENABLED = false)")
+	}
+	if !strings.Contains(string(js), "FB_ENTRY_ENABLED && eligible(currentUser())") {
+		t.Error("sync() must honour FB_ENTRY_ENABLED so the corner button is never mounted")
+	}
 }

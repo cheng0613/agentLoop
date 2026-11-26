@@ -18,9 +18,9 @@
   height: 32px;
   min-height: 32px;
   padding: 0 12px;
-  gap: 6px;
+  gap: 8px;
   border: 1px solid var(--hui-border-strong);
-  border-radius: 7px;
+  border-radius: 6px;
   background: var(--hui-surface);
   color: var(--hui-secondary);
   box-shadow: none;
@@ -47,11 +47,12 @@
   align-items: flex-end !important;
   justify-content: space-between;
   gap: 24px !important;
-  margin: 0 0 18px;
+  margin: 0 0 20px;
 }
 #sopsView .page-heading > div:first-child { flex: 1 1 auto; min-width: 0; max-width: none !important; }
-#sopsView .page-heading h1 { margin: 0 0 6px; color: var(--hui-text); font-family: var(--hui-sans); font-size: 24px; font-weight: 600; line-height: 1.2; letter-spacing: -.02em; }
+#sopsView .page-heading h1 { margin: 0 0 8px; color: var(--hui-text); font-family: var(--hui-sans); font-size: 24px; font-weight: 600; line-height: 1.2; letter-spacing: -.02em; }
 #sopsView .page-heading h1 + p { max-width: 780px; margin: 0; color: var(--hui-muted); font-size: 13px; line-height: 1.5; }
+#sopsView .page-heading h1 + p + p { max-width: 780px; margin: 4px 0 0; color: var(--hui-tertiary); font-size: 12px; line-height: 1.6; }
 #sopsView .page-heading > .heading-actions {
   flex: none;
   display: flex;
@@ -68,20 +69,20 @@
   --sliding-text: var(--hui-text);
   --sliding-muted: var(--hui-muted);
   gap: 2px;
-  margin: 0 0 14px;
-  padding: 3px;
+  margin: 0 0 16px;
+  padding: 4px;
   border: 0;
-  border-radius: 9px;
+  border-radius: 10px;
   background: var(--hui-soft);
 }
-#sopsView .scope-switch.sliding-tabs[data-sliding-tabs] { border-radius: 9px !important; background: var(--hui-soft) !important; }
-#sopsView .scope-switch.sliding-tabs[data-sliding-tabs] > [data-sliding-indicator] { border: 0; border-radius: 7px; background: var(--hui-surface); box-shadow: var(--hui-ind-shadow); }
+#sopsView .scope-switch.sliding-tabs[data-sliding-tabs] { border-radius: 10px !important; background: var(--hui-soft) !important; }
+#sopsView .scope-switch.sliding-tabs[data-sliding-tabs] > [data-sliding-indicator] { border: 0; border-radius: 6px; background: var(--hui-surface); box-shadow: var(--hui-ind-shadow); }
 #sopsView .scope-switch button {
   height: 30px;
   padding: 0 12px;
-  gap: 6px;
+  gap: 8px;
   border: 0;
-  border-radius: 7px;
+  border-radius: 6px;
   background: transparent;
   box-shadow: none;
   color: var(--hui-muted);
@@ -107,46 +108,57 @@
 }
 
 /* ---------- Overview metrics ---------- */
-#sopsView .sop-overview { gap: 12px; margin: 0; }
+#sopsView .sop-overview {
+  gap: 0;
+  margin: 0;
+  border: 1px solid var(--hui-border);
+  border-radius: 12px;
+  background: var(--hui-surface);
+  overflow: hidden;
+}
 #sopsView .overview-metric {
   min-height: 0;
-  padding: 15px 16px;
-  border: 1px solid var(--hui-border);
-  border-radius: 10px;
-  background: var(--hui-surface);
+  padding: 14px 16px 12px;
+  border: 0;
+  border-left: 1px solid var(--hui-border-soft);
+  border-radius: 0;
+  background: transparent;
   box-shadow: none;
   transform: none;
 }
+#sopsView .overview-metric:first-child { border-left: 0; }
 #sopsView .overview-metric:hover { transform: none; border-color: var(--hui-border); box-shadow: none; }
 #sopsView .overview-metric::before { display: none; }
 #sopsView .overview-metric span { display: block; color: var(--hui-muted); font-size: 12px; }
-#sopsView .overview-metric b { display: block; margin: 6px 0 2px; color: var(--hui-text); font-size: 26px; font-weight: 600; line-height: 1.2; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
-#sopsView .overview-metric small { display: block; color: var(--hui-tertiary); font-size: 11.5px; }
+#sopsView .overview-metric b { display: block; margin: 4px 0 1px; color: var(--hui-text); font-size: 22px; font-weight: 600; line-height: 1.25; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+#sopsView .overview-metric small { display: block; overflow: hidden; color: var(--hui-tertiary); font-size: 11px; text-overflow: ellipsis; white-space: nowrap; }
 #sopsView .overview-metric.is-bad b { color: var(--hui-error); }
 
 /* ---------- Toolbar ---------- */
-#sopsView .sop-stats { display: flex; gap: 6px; }
+#sopsView .sop-stats { display: flex; gap: 8px; }
+#sopsView .sop-stats { align-items: center; gap: 0; }
 #sopsView .sop-stats .issue-stat {
   box-sizing: border-box;
   display: inline-flex;
   align-items: center;
-  height: 26px;
-  padding: 0 10px;
-  border: 1px solid var(--hui-border);
-  border-radius: 99px;
+  height: 20px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
   background: transparent;
-  color: var(--hui-secondary);
-  font-size: 12.5px;
+  color: var(--hui-tertiary);
+  font-size: 12px;
   white-space: nowrap;
 }
+#sopsView .sop-stats .issue-stat + .issue-stat { margin-left: 8px; padding-left: 9px; border-left: 1px solid var(--hui-border); }
 #sopsView .sop-toolbar .select {
   box-sizing: border-box;
   width: auto;
   min-width: 140px;
   height: 32px;
-  padding: 0 30px 0 11px;
+  padding: 0 32px 0 12px;
   border: 1px solid var(--hui-border-strong);
-  border-radius: 7px;
+  border-radius: 6px;
   background-color: var(--hui-surface);
   background-image: linear-gradient(45deg, transparent 50%, var(--hui-tertiary) 50%), linear-gradient(135deg, var(--hui-tertiary) 50%, transparent 50%);
   background-position: calc(100% - 15px) 14px, calc(100% - 11px) 14px;
@@ -163,7 +175,7 @@
 #sopsView .sop-toolbar .select:focus { outline: 0; border-color: var(--hui-accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--hui-accent) 14%, transparent); }
 
 /* ---------- Cards ---------- */
-#sopsView .sop-catalog { gap: 14px; }
+#sopsView .sop-catalog { gap: 16px; }
 #sopsView .sop-card,
 #sopsView .sop-card.health-active,
 #sopsView .sop-card.health-blocked,
@@ -171,7 +183,7 @@
 #sopsView .sop-card.health-never,
 #sopsView .sop-card.generic {
   min-height: 272px;
-  padding: 16px 18px 14px;
+  padding: 16px 20px 16px;
   border: 1px solid var(--hui-border);
   border-radius: 12px;
   background: var(--hui-surface);
@@ -182,8 +194,8 @@
 }
 #sopsView .sop-card:hover { border-color: var(--hui-border-strong); box-shadow: none; transform: none; }
 #sopsView .sop-card::before { display: none; }
-#sopsView .sop-card-head { align-items: center; gap: 10px; color: var(--hui-secondary); font-size: 12px; }
-#sopsView .sop-card-head > div { gap: 7px; min-width: 0; overflow: hidden; white-space: nowrap; }
+#sopsView .sop-card-head { align-items: center; gap: 12px; color: var(--hui-secondary); font-size: 12px; }
+#sopsView .sop-card-head > div { gap: 8px; min-width: 0; overflow: hidden; white-space: nowrap; }
 #sopsView .sop-card-head > div b { flex: none; color: var(--hui-secondary); font-weight: 500; }
 #sopsView .sop-card-head > div small { min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--hui-tertiary); font-size: 12px; line-height: 1.4; }
 
@@ -192,8 +204,7 @@
 #sopsView .health-dot-card.blocked { background: var(--hui-error); }
 #sopsView .health-dot-card.never { background: var(--hui-tertiary); }
 #sopsView .health-dot-card.active { background: var(--hui-accent); box-shadow: none; }
-#sopsView .health-dot-card.active::after { content: ""; position: absolute; inset: -3px; border-radius: 50%; background: var(--hui-accent); opacity: .25; animation: sopDotBreath 1.8s var(--hui-ease-flow) infinite; }
-@keyframes sopDotBreath { 0% { transform: scale(.5); opacity: .35; } 70%, 100% { transform: scale(1.4); opacity: 0; } }
+#sopsView .health-dot-card.active::after { content: ""; position: absolute; inset: -3px; border-radius: 50%; background: var(--hui-accent); opacity: .18; animation: huiBreath 2.4s var(--hui-ease-flow) infinite; }
 
 #sopsView .sop-status,
 #sopsView .sop-status.published,
@@ -207,33 +218,33 @@
   height: 22px;
   padding: 0 8px;
   border: 1px solid var(--hui-border);
-  border-radius: 99px;
+  border-radius: 999px;
   background: transparent;
   color: var(--hui-secondary);
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 500;
   white-space: nowrap;
 }
 
-#sopsView .sop-card h3 { margin: 14px 0 6px; color: var(--hui-text); font-size: 15px; font-weight: 600; line-height: 1.4; letter-spacing: -.01em; }
-#sopsView .sop-card p { color: var(--hui-muted); font-size: 12.5px; line-height: 1.6; -webkit-line-clamp: 4; min-height: 0; }
+#sopsView .sop-card h3 { margin: 16px 0 8px; color: var(--hui-text); font-size: 16px; font-weight: 600; line-height: 1.4; letter-spacing: -.01em; }
+#sopsView .sop-card p { color: var(--hui-muted); font-size: 13px; line-height: 1.6; -webkit-line-clamp: 4; min-height: 0; }
 
 #sopsView .sop-kpis {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px 16px;
-  margin: 14px 0 0;
+  gap: 8px 16px;
+  margin: 16px 0 0;
   padding: 12px 0 0;
   border: 0;
   border-top: 1px solid var(--hui-border-soft);
   border-radius: 0;
   background: transparent;
 }
-#sopsView .sop-kpis span { gap: 3px; color: var(--hui-tertiary); font-size: 12px; white-space: nowrap; }
+#sopsView .sop-kpis span { gap: 4px; color: var(--hui-tertiary); font-size: 12px; white-space: nowrap; }
 #sopsView .sop-kpis b { color: var(--hui-text); font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; }
 #sopsView .sop-kpis .is-bad b { color: var(--hui-error); }
 
-#sopsView .sop-requirements { gap: 6px; margin-top: 10px; }
+#sopsView .sop-requirements { gap: 8px; margin-top: 12px; }
 #sopsView .req-chip,
 #sopsView .req-chip.ok,
 #sopsView .req-chip.missing {
@@ -241,10 +252,10 @@
   height: 22px;
   padding: 0 8px;
   border: 1px solid var(--hui-border);
-  border-radius: 99px;
+  border-radius: 999px;
   background: transparent;
   color: var(--hui-secondary);
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 500;
   white-space: nowrap;
 }
@@ -254,7 +265,7 @@
 #sopsView .sop-card-foot {
   flex-wrap: wrap;
   justify-content: flex-start;
-  gap: 6px;
+  gap: 8px;
   margin-top: 12px;
   padding-top: 12px;
   border-top: 1px solid var(--hui-border-soft);
@@ -262,7 +273,7 @@
   font-size: 12px;
 }
 #sopsView .sop-card-foot > span:first-child { flex: 1 1 auto; min-width: 0; margin-right: auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-#sopsView .sop-card-foot time { flex: 1 0 100%; color: var(--hui-tertiary); font-size: 11.5px; }
+#sopsView .sop-card-foot time { flex: 1 0 100%; color: var(--hui-tertiary); font-size: 12px; }
 
 #sopsView .sop-card-foot .button.small,
 #sopsView .scope-share,
@@ -278,9 +289,9 @@
   justify-content: center;
   height: 28px;
   min-height: 28px;
-  padding: 0 10px;
+  padding: 0 12px;
   border: 1px solid var(--hui-border-strong);
-  border-radius: 7px;
+  border-radius: 6px;
   background: var(--hui-surface);
   box-shadow: none;
   color: var(--hui-secondary);
@@ -321,26 +332,34 @@
   align-items: center;
   height: 22px;
   padding: 0 8px;
-  border-radius: 99px;
+  border-radius: 999px;
   background: var(--hui-soft);
   color: var(--hui-secondary);
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 500;
   white-space: nowrap;
 }
 
 /* ---------- Empty state ---------- */
-#sopsView #sopCatalog > .empty-properties { align-items: center; padding: 70px 20px; background: transparent; color: var(--hui-tertiary); font-size: 12.5px; text-align: center; }
+#sopsView #sopCatalog > .empty-properties { align-items: center; padding: 70px 20px; background: transparent; color: var(--hui-tertiary); font-size: 13px; text-align: center; }
 #sopsView #sopCatalog > .empty-properties b { max-width: 520px; color: var(--hui-text); font-size: 14px; font-weight: 500; line-height: 1.6; }
 
 @media (max-width: 1050px) {
   #sopsView .sop-overview { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  /* 换行后左右分隔线会落在网格缝上，改用上边线。 */
+  #sopsView .overview-metric { border-left: 0; border-top: 1px solid var(--hui-border-soft); }
+  #sopsView .overview-metric:nth-child(-n+3) { border-top: 0; }
 }
 @media (max-width: 720px) {
-  #sopsView .page-heading { flex-direction: column; align-items: flex-start !important; gap: 14px !important; }
+  /* 五段在偶数列里会留一个空位，让最后一段独占整行。 */
+  #sopsView .overview-metric:last-child { grid-column: 1 / -1; border-top: 1px solid var(--hui-border-soft); }
+  #sopsView .page-heading h1 + p + p { display: none; }
+  #sopsView .page-heading { flex-direction: column; align-items: flex-start !important; gap: 16px !important; }
   #sopsView .page-heading > div:first-child { flex: none; width: 100%; }
   #sopsView .page-heading > .heading-actions { justify-content: flex-start !important; }
   #sopsView .sop-overview { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #sopsView .overview-metric:nth-child(-n+3) { border-top: 1px solid var(--hui-border-soft); }
+  #sopsView .overview-metric:nth-child(-n+2) { border-top: 0; }
   #sopsView .sop-toolbar { flex-direction: column; align-items: stretch; }
   #sopsView .sop-toolbar-filters { width: 100%; margin-left: 0; }
   #sopsView .sop-toolbar .select { flex: 1; min-width: 0; }

@@ -1433,7 +1433,7 @@ function renderPlatformAdminPanel(){
         <div class="platform-metric-info">
           <span class="platform-metric-label">平台管理员</span>
           <b class="platform-metric-num" id="platformMetricTotal">--</b>
-          <small>具有跨项目通用模板与角色编辑权</small>
+          <small>具有跨项目通用模板与伙伴编辑权</small>
         </div>
       </div>
       <div class="platform-metric-card">
@@ -1463,7 +1463,7 @@ function renderPlatformAdminPanel(){
         <div class="platform-metric-info">
           <span class="platform-metric-label">生效范围</span>
           <b class="platform-metric-num">全平台通用</b>
-          <small>通用模板 · 共享角色 · 门禁规范</small>
+          <small>通用模板 · 共享伙伴 · 门禁规范</small>
         </div>
       </div>
     </div>
@@ -1473,7 +1473,7 @@ function renderPlatformAdminPanel(){
         <div class="platform-admin-head">
           <div class="platform-admin-head-meta">
             <h2>谁可以改通用模板</h2>
-            <p>平台管理员能直接编辑通用模板和它打包的角色，改完所有项目下次运行生效。系统内置名单不能在这里撤销。</p>
+            <p>平台管理员能直接编辑通用模板和它打包的伙伴，改完所有项目下次运行生效。系统内置名单不能在这里撤销。</p>
           </div>
           <span class="platform-admin-count-pill" id="platformAdminCountBadge">-- 位管理员</span>
         </div>
@@ -1490,7 +1490,7 @@ function renderPlatformAdminPanel(){
           </form>
           <div class="platform-add-hint">
             <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
-            <span>授权后用户将获得全平台通用 SOP 模板及公共角色的修改与发布权限，请谨慎授予。</span>
+            <span>授权后用户将获得全平台通用 SOP 模板及公共伙伴的修改与发布权限，请谨慎授予。</span>
           </div>
         </div>
 
@@ -1523,8 +1523,8 @@ function renderPlatformAdminPanel(){
               <p>通用模板面向全平台所有项目共享，由平台管理员统一定义并维护，修改后各项目下次运行即刻生效。</p>
             </li>
             <li>
-              <b>公共角色与通用门禁下发</b>
-              <p>通用模板中引用的 Agent 角色、执行门禁由平台统一调优升级，项目内默认只读，保障基准质量。</p>
+              <b>公共伙伴与通用门禁下发</b>
+              <p>通用模板中引用的 Agent 伙伴、执行门禁由平台统一调优升级，项目内默认只读，保障基准质量。</p>
             </li>
             <li>
               <b>系统固化名单安全保护</b>
@@ -1540,10 +1540,10 @@ function renderPlatformAdminPanel(){
             </span>
             <h3>通用模板与资产管理</h3>
           </div>
-          <p class="platform-side-desc">平台管理员在流程设计或角色定义中维护通用模板后，所有关联项目将在下次运行自动应用最新版本。</p>
+          <p class="platform-side-desc">平台管理员在流程设计或伙伴页中维护通用模板后，所有关联项目将在下次运行自动应用最新版本。</p>
           <div class="platform-side-quick-links">
             <button type="button" class="button ghost small platform-quick-link-btn" data-platform-nav="sops">查看 SOP 流程 ↗</button>
-            <button type="button" class="button ghost small platform-quick-link-btn" data-platform-nav="agents">查看角色定义 ↗</button>
+            <button type="button" class="button ghost small platform-quick-link-btn" data-platform-nav="agents">查看伙伴 ↗</button>
           </div>
           <div class="platform-audit-note">
             <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
@@ -1624,7 +1624,7 @@ function platformSharedKeyHTML(){
               <a class="platform-shared-key-link" data-shared-key-link target="_blank" rel="noopener noreferrer"></a>
             </div>
             <div class="platform-note is-warn" data-shared-key-warning hidden></div>
-            <label class="platform-field"><span>默认模型</span><select name="defaultModel"></select><small class="platform-field-hint">没指定模型时用它；SOP 角色的模型不在允许范围内时也改用它。</small></label>
+            <label class="platform-field"><span>默认模型</span><select name="defaultModel"></select><small class="platform-field-hint">没指定模型时用它；SOP 伙伴的模型不在允许范围内时也改用它。</small></label>
           </div>
           <div class="platform-shared-key-col">
             <div class="platform-field">
@@ -1945,7 +1945,7 @@ async function loadPlatformAdmins(host){
       const target=btn.dataset.revokeAdmin;
       if(!await afConfirm({
         title:'撤销平台管理员',
-        message:`确定撤销 ${target} 的平台管理员权限？撤销后该账号将不再具备通用模板与角色编辑能力。`,
+        message:`确定撤销 ${target} 的平台管理员权限？撤销后该账号将不再具备通用模板与伙伴编辑能力。`,
         danger:true,
         confirmText:'撤销权限'
       }))return;
@@ -2039,6 +2039,7 @@ function renderUserProfilePopover() {
       </div>
       <div class="upp-divider"></div>
       ${themeSegmentHTML()}
+      ${langSegmentHTML()}
       <div class="upp-footer">
         <button id="uppLoginBtn" class="button small primary upp-full-btn" type="button">通过账号登录</button>
       </div>
@@ -2089,6 +2090,7 @@ function renderUserProfilePopover() {
       </div>
       <div class="upp-divider"></div>
       ${themeSegmentHTML()}
+      ${langSegmentHTML()}
       <div class="upp-footer">
         <button id="uppLogoutBtn" class="button small ghost upp-btn-danger upp-full-btn" type="button" title="退出当前登录">退出登录</button>
       </div>
@@ -2106,6 +2108,7 @@ function renderUserProfilePopover() {
     }
   }
   bindThemeSegment(popover);
+  bindLangSegment(popover);
 }
 
 const THEME_SEGMENT_OPTIONS = [['light', 'sun', '浅色'], ['dark', 'moon', '深色'], ['system', 'monitor', '跟随系统']];
@@ -2117,6 +2120,29 @@ function themeSegmentHTML() {
           ${THEME_SEGMENT_OPTIONS.map(([value, icon, label]) => `<button type="button" role="radio" data-theme-pref="${value}" aria-checked="false" tabindex="-1"><svg class="agent-icon harness-icon" data-icon="${icon}" width="14" height="14" aria-hidden="true" focusable="false"></svg>${label}</button>`).join('')}
         </div>
       </div>`;
+}
+function langSegmentHTML() {
+  return `
+      <div class="upp-theme upp-lang" data-i18n-skip>
+        <span class="upp-label" id="uppLangLabel">语言</span>
+        <div class="upp-lang-seg" role="radiogroup" aria-labelledby="uppLangLabel">
+          <button type="button" role="radio" data-lang-pref="zh" aria-checked="false" tabindex="-1">中文</button>
+          <button type="button" role="radio" data-lang-pref="en" aria-checked="false" tabindex="-1">English</button>
+        </div>
+      </div>`;
+}
+function bindLangSegment(popover) {
+  const buttons = [...popover.querySelectorAll('[data-lang-pref]')];
+  const current = typeof window.lfLang === 'function' && window.lfLang() === 'en' ? 'en' : 'zh';
+  buttons.forEach(button => {
+    const on = button.dataset.langPref === current;
+    button.classList.toggle('active', on);
+    button.setAttribute('aria-checked', String(on));
+    button.tabIndex = on ? 0 : -1;
+    button.onclick = () => {
+      if (typeof window.lfSetLang === 'function') window.lfSetLang(button.dataset.langPref);
+    };
+  });
 }
 function bindThemeSegment(popover) {
   window.AgentFlowHarnessIcons?.hydrate(popover);
@@ -2222,64 +2248,68 @@ function renderDashboard(){
   const ongoing=rows.filter(r=>!r.done).sort(byFresh),finished=rows.filter(r=>r.done).sort(byFresh);
   const sessionsReady=state.data.sessionsReady===true;
 
-  // 顶部四张卡用跨项目口径：先看该处理什么，再看是哪个项目。
-  const cards=[
-    {label:'进行中项目',value:ongoing.length,foot:'还有需求没闭环',color:'#5b8cff'},
-    {label:'待我确认',value:approvalItems().length,foot:'批准后才会继续跑',color:'#fbbf24',to:'approvals'},
-    {label:'进行中需求',value:rows.reduce((n,r)=>n+r.open.length,0),foot:'正在推进或待处理',color:'#c63c4b'},
-    {label:'累计产出',value:rows.reduce((n,r)=>n+r.artifacts,0),foot:'各项目不可变快照合计',color:'#34d399'},
+  // 顶部四栏用跨项目口径：先看该处理什么，再看是哪个项目。
+  const pendingApprovals=approvalItems().length;
+  const figures=[
+    {label:'进行中项目',value:ongoing.length,foot:`已闭环 ${finished.length} 个`},
+    {label:'待我确认',value:pendingApprovals,foot:pendingApprovals?'批准后才会继续跑':'没有等审批的运行',to:'approvals'},
+    {label:'进行中需求',value:rows.reduce((n,r)=>n+r.open.length,0),foot:'正在推进或待处理'},
+    {label:'累计产出',value:rows.reduce((n,r)=>n+r.artifacts,0),foot:'按运行归档，不可变'},
   ];
-  statsHost.innerHTML=cards.map(c=>`<div class="stat-card"${c.to?` data-jump="${c.to}"`:''} style="--accent:${c.color}"><div class="label">${c.label}</div><div class="value">${c.value}</div><div class="foot">${c.foot}</div></div>`).join('');
+  statsHost.innerHTML=figures.map(f=>{
+    const body=`<span class="k">${escapeHTML(f.label)}</span><span class="v">${f.value}</span><span class="f">${escapeHTML(f.foot)}</span>`;
+    const alert=f.to&&f.value>0?' is-alert':'';
+    return f.to
+      ? `<button type="button" class="dash-fig${alert}" data-jump="${f.to}">${body}</button>`
+      : `<div class="dash-fig${alert}">${body}</div>`;
+  }).join('');
   jumpBind(statsHost);
+
+  const summaryHost=$('#dashSummary');
+  if(summaryHost){
+    summaryHost.textContent=projects.length
+      ? `${projects.length} 个项目 · ${ongoing.length} 个进行中 · ${finished.length} 个已闭环`
+      : '还没有项目';
+  }
 
   const rel=pbRelTime;
 
+  // 一个需求一行：状态靠圆点 + 文字，不用彩色药丸。
+  const outcomeTone=key=>key==='closed'?'ok':key==='active'?'run'
+    :(key==='waiting'||key==='confirm')?'wait':key==='attention'?'bad':'idle';
   const issueRow=i=>{
     const stage=issueCurrentStage(i),out=issueOutcome(i);
     const {run}=issueExecution(i);
     const prog=run?runProgress(run):null;
     return `<button type="button" class="pb-issue" data-issue="${escapeHTML(i.id)}">
-      <span class="dot ${escapeHTML(out.key)}"></span>
-      <span class="pb-issue-main"><b>${escapeHTML(i.title||i.id)}</b><small>${escapeHTML(stage.label)}${run?` · ${escapeHTML(runDisplayStatus(run))}`:''}</small></span>
-      ${prog&&prog.total?`<span class="pb-progress">${prog.done}/${prog.total}</span>`:''}
-      <span class="status ${escapeHTML(out.key)}">${escapeHTML(out.short)}</span>
+      <i class="dot ${outcomeTone(out.key)}" aria-hidden="true"></i>
+      <span class="pb-issue-main"><b>${escapeHTML(i.title||i.id)}</b><small>${escapeHTML(stage.label)}</small></span>
+      ${prog&&prog.total?`<span class="pb-issue-prog">${prog.done}/${prog.total}</span>`:''}
+      <span class="pb-issue-state ${outcomeTone(out.key)}">${escapeHTML(out.short)}</span>
     </button>`;
+  };
+
+  // 运行状态 -> 圆点语义：一套颜色读到底。
+  const runTone=r=>{
+    const st=runDisplayStatusClass(r);
+    return st==='succeeded'?'ok':st==='failed'?'bad'
+      :['running','queued'].includes(st)?'run'
+      :['waiting','waiting_approval','paused'].includes(st)?'wait':'idle';
   };
 
   const card=row=>{
     const p=row.project,focus=row.focus;
     const wfName=focus?(focus.workflowSnapshot?.name||focus.workflowId||'SOP'):'';
     const prog=focus?runProgress(focus):null;
-    const focusNode=focus?runFocusNode(focus):null;
-    const nodeBit=focusNode?`<span class="pb-node">› ${escapeHTML(focusNode.name)}</span>`:'';
-    const sop=focus
-      ? `<span class="status ${escapeHTML(runDisplayStatusClass(focus))}">${escapeHTML(runDisplayStatus(focus))}</span>
-         <b>${escapeHTML(wfName)}</b>${nodeBit}${prog&&prog.total?`<span class="pb-progress">${prog.done}/${prog.total}</span>`:''}`
-      : '<span class="muted">还没有 SOP 运行</span>';
-    const counts=row.list.length
-      ? `需求 ${row.list.length}${row.open.length?` · 进行中 ${row.open.length}`:''}`
-      : '还没有需求';
+    const counts=`需求 ${row.list.length}${row.open.length?` · 进行中 ${row.open.length}`:''}`;
     const metaParts=[`产出 ${row.artifacts}`];
     if(sessionsReady)metaParts.push(`对话 ${row.conversations.length}`);
     metaParts.push(rel(row.stamp));
     const meta=metaParts.join(' · ');
-    // 节点链：不依赖群会话，直接按流程定义把每个节点及其状态铺开，
-    // 一眼看出跑到哪、卡在哪。
-    const chain=focus?(()=>{
-      const defs=runNodeDefs(focus);
-      const ids=defs.length?defs.map(n=>n.id):Object.keys(focus.nodes||{});
-      if(!ids.length)return '';
-      const steps=ids.map((id,index)=>{
-        const st=focus.nodes?.[id]?.status||'pending';
-        const cls=st==='succeeded'?'ok':st==='running'?'run'
-          :['waiting_approval','waiting'].includes(st)?'wait'
-          :st==='failed'?'fail':'idle';
-        return `${index?'<span class="pb-arrow" aria-hidden="true">›</span>':''}<span class="pb-step ${cls}" title="${escapeHTML(statusText(st)||'待执行')}"><i></i>${escapeHTML(runNodeName(focus,id))}</span>`;
-      }).join('');
-      return `<div class="pb-chain-wrap"><div class="pb-chain-head"><b>节点进展</b><span>${escapeHTML(focus.workflowSnapshot?.name||runNodeName(focus,'')||'SOP')}</span></div><div class="pb-chain">${steps}</div></div>`;
-    })():'';
     const arts=Number(focus?.artifactCount)||0;
-    // 汇报来源按可信度排序：
+    const stateTone=row.done?'ok':(row.open.length?'wait':'idle');
+    const stateText=row.done?`已闭环 · ${counts}`:counts;
+    // 报告来源按可信度排序：
     //   1. 属于这次运行的群会话（shared + runId 对得上）；
     //   2. 该项目的定时任务汇报会话（source=scheduled，常见于「MainBot 定期
     //      汇总」这类 AI 定时任务，写入固定会话）。
@@ -2291,36 +2321,75 @@ function renderDashboard(){
     const chat=groupSession||scheduledSession||null;
     const chatKind=groupSession?'群汇报':(scheduledSession?'定时汇报':'');
     const groupNoSession=!chat&&focus&&runIsGroupMode(focus);
+    // 节点脊线：按流程定义把每个节点及其状态铺开，不靠群会话也能一眼看出跑到哪。
+    const spine=focus?(()=>{
+      const defs=runNodeDefs(focus);
+      const ids=defs.length?defs.map(n=>n.id):Object.keys(focus.nodes||{});
+      if(!ids.length)return '';
+      const nodes=focus.nodes||{};
+      const steps=ids.map((id,index)=>{
+        const st=nodes[id]?.status||'pending';
+        const tone=st==='succeeded'?'ok':st==='running'?'run'
+          :['waiting_approval','waiting'].includes(st)?'wait'
+          :st==='failed'?'fail':'idle';
+        const last=tone==='ok'&&index===ids.length-1?' is-last':'';
+        return `<li class="${tone}${last}" title="${escapeHTML(runNodeName(focus,id))} · ${escapeHTML(statusText(st)||'待执行')}"><i></i><span>${escapeHTML(runNodeName(focus,id))}</span></li>`;
+      }).join('');
+      return `<ol class="pb-spine">${steps}</ol>`;
+    })():'';
+    const runBlock=focus
+      ? `<div class="pb-run-h"><i class="dot ${runTone(focus)}" aria-hidden="true"></i><b>${escapeHTML(wfName)}</b><span class="state">${escapeHTML(runDisplayStatus(focus))}</span>${prog&&prog.total?`<span class="prog">${prog.done}/${prog.total}</span>`:''}</div>${spine}`
+      : `<div class="pb-run-h"><i class="dot idle" aria-hidden="true"></i><b>未启动</b><span class="state">还没有跑过 SOP</span></div>
+         <div class="pb-run-empty"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 8.5v7M8.5 12h7"/></svg>进入项目，挑一条 SOP 跑第一次</div>`;
+    const footStats=[`需求 ${row.list.length}`]
+      .concat(prog&&prog.total?[`节点 ${prog.done}/${prog.total}`]:[])
+      .concat([`产出 ${row.artifacts}`])
+      .map(t=>`<span class="stat">${escapeHTML(t)}</span>`).join('');
+    const chatHost=chat
+      ? '<div class="pb-chat-feed" data-chat-host>载入最新汇报…</div>'
+      : (groupNoSession
+        ? '<div class="pb-chat-feed is-empty">这次运行是群协作模式，但还没有生成群会话</div>'
+        : '<div class="pb-chat-feed is-empty">还没有群汇报</div>');
     return `<details class="pb-card" data-project="${escapeHTML(p.id)}"${focus?` data-run="${escapeHTML(focus.id)}"`:''} data-arts="${arts}"${chat?` data-session="${escapeHTML(chat.id)}" data-chat-kind="${escapeHTML(chatKind)}"`:''}>
-      <summary>
-        <div class="pb-head">
-          <div class="pb-title"><b>${escapeHTML(p.name||p.id)}</b><small>${escapeHTML(counts)}</small></div>
-          <span class="pb-actions">
-            <button type="button" class="button ghost small pb-open" data-open-project="${escapeHTML(p.id)}">进入</button>
-            <button type="button" class="button ghost small pb-config" data-config-project="${escapeHTML(p.id)}">配置</button>
-            <button type="button" class="button ghost small pb-chat" data-chat-project="${escapeHTML(p.id)}">继续对话</button>
-          </span>
+      <summary class="pb-top">
+        <div class="pb-id">
+          <span class="pb-name"><b>${escapeHTML(p.name||p.id)}</b><svg class="pb-chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m10 7 5 5-5 5"/></svg></span>
+          <span class="pb-state"><i class="dot ${stateTone}" aria-hidden="true"></i>${escapeHTML(stateText)}</span>
+          <span class="pb-meta">${escapeHTML(meta)}</span>
         </div>
-        <div class="pb-line">${sop}</div>
-        <div class="pb-line pb-meta">${escapeHTML(meta)}</div>
+        <div class="pb-run">${runBlock}</div>
       </summary>
+      <div class="pb-foot">
+        <span class="pb-foot-stats">${footStats}</span>
+        <span class="sp"></span>
+        <button type="button" class="pb-btn" data-config-project="${escapeHTML(p.id)}">配置</button>
+        <button type="button" class="pb-btn" data-chat-project="${escapeHTML(p.id)}">继续对话</button>
+        <button type="button" class="pb-btn-go" data-open-project="${escapeHTML(p.id)}">进入</button>
+      </div>
       <div class="pb-body">
-        <div class="pb-issues">${row.list.length?row.list.map(issueRow).join(''):'<div class="empty-box">这个项目还没有需求</div>'}</div>
-        ${chain}
-        ${chat?`<div class="pb-chat-feed" data-chat-host>载入最新汇报…</div>`
-          :(groupNoSession?`<div class="pb-chat-feed">这次运行是群协作模式，但还没有生成群会话</div>`:'')}
-        ${focus?`<div class="pb-run-detail" data-run-host>载入节点汇报…</div>`:''}
+        <div class="pb-cols">
+          <div class="pb-col">
+            <h4>需求 <span class="n">${row.list.length}</span></h4>
+            <div class="pb-issues">${row.list.length?row.list.map(issueRow).join(''):'<p class="pb-empty">这个项目还没有需求</p>'}</div>
+          </div>
+          <div class="pb-col">
+            <h4>会话</h4>
+            ${chatHost}
+          </div>
+        </div>
+        ${focus?'<div class="pb-run-detail" data-run-host>载入节点汇报…</div>':''}
       </div>
     </details>`;
   };
 
-  const group=(title,list,emptyText)=>list.length
-    ? `<section class="pb-group"><h2>${title}<span>${list.length}</span></h2>${list.map(card).join('')}</section>`
-    : `<section class="pb-group"><h2>${title}<span>0</span></h2><div class="empty-box">${emptyText}</div></section>`;
+  const group=(title,list,emptyText,hint)=>`<section class="pb-group">
+      <div class="pb-group-h"><h2>${title} <span class="n">${list.length}</span></h2><span class="rule"></span>${hint?`<span class="hint">${hint}</span>`:''}</div>
+      <div class="pb-list">${list.length?list.map(card).join(''):`<p class="pb-empty">${emptyText}</p>`}</div>
+    </section>`;
 
   boardHost.innerHTML=projects.length
-    ? group('进行中',ongoing,'所有项目都已闭环')+group('已完成',finished,'还没有闭环的项目')
-    : '<div class="empty-box">还没有项目。点右上角「＋ 新建项目」，或在 AI 工作台用「快速接入」创建。</div>';
+    ? group('进行中',ongoing,'所有项目都已闭环','按最近活动排序')+group('已完成',finished,'还没有闭环的项目')
+    : '<div class="empty-box">还没有项目。点右上角「新建项目」，或在 AI 工作台用「快速接入」创建。</div>';
 
   boardHost.querySelectorAll('[data-issue]').forEach(el=>{
     el.onclick=e=>{e.preventDefault();e.stopPropagation();openIssueDetail(el.dataset.issue)};
@@ -2356,7 +2425,7 @@ function pbRelTime(ms){
   return d<30?`${d} 天前`:new Date(ms).toLocaleDateString();
 }
 
-// 群里的最新汇报：SOP 各节点的角色在群会话里说明完成了什么、交付了什么。
+// 群里的最新汇报：SOP 各节点的伙伴在群会话里说明完成了什么、交付了什么。
 // 只在展开时拉一次会话详情；会话列表拿不到（未登录/无权限）时整块不渲染。
 async function loadProjectChat(card){
   const host=card.querySelector('[data-chat-host]');
@@ -2609,7 +2678,7 @@ async function openRunConversation(runId){
 
 // 节点汇报流：把「谁执行、做了什么、产出什么、交给谁」按节点铺成一条
 // 对话式的行进记录。数据全部来自 /api/runs/{id}：
-//   workflowSnapshot.nodes[] → 节点名与执行角色（agentId）
+//   workflowSnapshot.nodes[] → 节点名与执行伙伴（agentId）
 //   workflowSnapshot.edges[] → 节点之间的交接关系
 //   nodes[nodeId]            → 状态、耗时、尝试次数、执行器、输出
 //   artifacts[]              → 按 nodeId 归到各自节点
@@ -2637,7 +2706,7 @@ function runFlowHTML(run,{heading='节点汇报'}={}){
       :['waiting_approval','waiting'].includes(status)?'wait'
       :status==='failed'?'fail':'idle';
     const role=def.type==='approval'?'人工确认':def.type==='script'?'脚本'
-      :(agentName(def.agentId)||'未配置角色');
+      :(agentName(def.agentId)||'未配置伙伴');
     const ms=(st.startedAt&&st.finishedAt)?(Date.parse(st.finishedAt)-Date.parse(st.startedAt)):0;
     const bits=[def.name||id];
     if(ms>0)bits.push(pbDuration(ms));

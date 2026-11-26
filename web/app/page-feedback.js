@@ -1,9 +1,12 @@
-// Floating page feedback widget: a button in the bottom-right corner that
-// opens a card for describing a problem on the current page, attaching images
-// and an optional picked element. Rendered only for signed-in, non-guest
-// users; renderUserBadge() calls sync() whenever the login state changes.
-// Hiding the button (drag into the trash) lives in module memory only and
-// never touches localStorage, sessionStorage or cookies.
+// Floating page feedback widget: a card for describing a problem on the
+// current page, attaching images and an optional picked element.
+//
+// The corner button is OFF by default in the product UI: the whole widget is
+// built but never mounted, so nothing is drawn in the bottom-right corner.
+// Flipping FB_ENTRY_ENABLED to true brings the button back unchanged (it is
+// still mounted for signed-in, non-guest users only; renderUserBadge() calls
+// sync() whenever the login state changes). Hiding the button by dragging it
+// into the trash stays in module memory and never touches storage.
 (function () {
   'use strict';
   const root = typeof window !== 'undefined' ? window : globalThis;
@@ -22,6 +25,8 @@
   const TOAST_MS = 4000;
   const ERROR_MS = 2600;
   const ENDPOINT = '/api/page-feedback';
+  // 产品上暂时不露出这个入口：脚本照常加载，但从不挂载角落按钮。
+  const FB_ENTRY_ENABLED = false;
 
   // Keep in sync with feedbackSensitiveParam in internal/httpapi/page_feedback.go.
   const SENSITIVE_EXACT = ['code', 'key', 'sig', 'pwd', 'auth'];
@@ -349,7 +354,7 @@
 
   function sync() {
     if (!doc || !doc.body) return;
-    const ok = eligible(currentUser());
+    const ok = FB_ENTRY_ENABLED && eligible(currentUser());
     if (ok && !ui) mount();
     else if (!ok && ui) unmount();
     else if (ui) placeFab();
@@ -857,6 +862,7 @@
     _test: {
       deriveTitle, sanitizeURL, sanitizeRoute, sensitiveParam, cssSelector, collectPageContext,
       buildPayload, buildFormData, imageProblem,
+      entryEnabled: () => FB_ENTRY_ENABLED,
       state: () => ({ mounted: !!ui, open: isOpen(), trashed, picking: !!picking, images: images.length, element, swallowClick }),
     },
   };

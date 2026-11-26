@@ -50,7 +50,7 @@ const wf = id => ctx.state.data.workflows.find(w => w.id === id);
 const count = (html, needle) => html.split(needle).length - 1;
 
 // ---------- One primary action per card ----------
-const own = ctx.projectSOPCard(wf('own'), { totalRuns: 4, succeededRuns: 3, failedRuns: 1, successRate: 75, lastRunAt: 'x' }, 0);
+const own = ctx.projectSOPCard(wf('own'), { totalRuns: 4, succeededRuns: 3, failedRuns: 1, successRate: 75, lastRunAt: '2026-03-04T05:06:00Z' }, 0);
 assert.ok(own.includes('<article class="sop-card" data-sop="own" tabindex="0" role="button"'), own);
 assert.strictEqual(count(own, 'class="sop-card-primary"'), 1, own);
 assert.ok(own.includes('data-open-sop="own"') && own.includes('>打开</button>'), own);
@@ -58,7 +58,7 @@ assert.strictEqual(count(own, 'data-sop-menu="own"'), 1, own);
 assert.ok(own.includes('aria-haspopup="menu" aria-expanded="false"'), own);
 assert.ok(!/data-(share|delete)-workflow/.test(own), 'share and delete live in the ⋯ menu');
 assert.ok(own.includes('<span class="is-bad"><b>1</b>失败</span>'), 'non-zero failures are red');
-assert.ok(own.includes('example-owner · v7 · 最近 T'), own);
+assert.ok(/example-owner · v7 · 最近 \d{2}\/\d{2} \d{2}:\d{2}/.test(own), own);
 assert.strictEqual(count(own, 'data-hover-ink-control'), 2, 'primary and ⋯ carry hover ink');
 
 const foreign = ctx.sopCatalogCard(wf('foreign'), new Map(), []);
@@ -103,7 +103,8 @@ assert.strictEqual(tone({ totalRuns: 3, failedRuns: 1, succeededRuns: 2, lastRun
 assert.strictEqual(tone({ totalRuns: 2, cancelledRuns: 2 }), 'error');
 assert.strictEqual(tone({}), 'neutral');
 assert.ok(ctx.sopStatusBadge({ status: 'published' }).includes('tone-success'));
-assert.ok(ctx.sopStatusBadge({ status: 'draft' }).includes('tone-neutral') && ctx.sopStatusBadge({ status: 'draft' }).includes('data-icon="edit"'));
+assert.ok(ctx.sopStatusBadge({ status: 'draft' }).includes('tone-neutral'), 'draft keeps a neutral tone');
+assert.ok(!/data-icon=/.test(ctx.sopStatusBadge({ status: 'draft' })), 'the status note carries no icon: the health dot already marks the row');
 assert.ok(ctx.sopStatusBadge({ status: 'archived' }).includes('tone-neutral'));
 
 // ---------- Motion: enter once, FLIP on move, no replay on refresh ----------

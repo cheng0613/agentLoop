@@ -477,10 +477,6 @@ func TestCredentialWizardCSSKeepsToastsAnimating(t *testing.T) {
 }
 
 func TestCredentialListAndWizard(t *testing.T) {
-	node, err := exec.LookPath("node")
-	if err != nil {
-		t.Skip("node not installed; skipping credential UI check")
-	}
 	script := `
 const assert = require('node:assert/strict');
 const code = require('node:fs').readFileSync('` + appBundlePath(t) + `', 'utf8');
@@ -495,7 +491,8 @@ const api = async (path, options = {}) => {
 };
 const $ = () => null, setTimeout = () => {}, location = {origin: 'http://localhost'};
 const document = {activeElement: null, querySelectorAll: () => []};
-eval(code.slice(code.indexOf('const CREDENTIAL_GROUPS='), code.indexOf('// 谁能改通用模板')) +
+// 可见凭证列表在常量之前定义，切片要一起带上，否则 eval 出来缺引用。
+eval(code.slice(code.indexOf('const HIDDEN_CREDENTIAL_CLIS='), code.indexOf('// 谁能改通用模板')) +
   ';globalThis.cred={CREDENTIAL_KINDS,CREDENTIAL_GROUPS,kind:credentialKind,get wizard(){return credentialWizard},set wizard(v){credentialWizard=v}};');
 const count = (html, needle) => html.split(needle).length - 1;
 
@@ -506,22 +503,21 @@ assert.deepEqual(cred.CREDENTIAL_KINDS.filter(k => k.group === 'model').map(k =>
 
 // Progress, next-step hint, filter counts and per-group counts.
 const html = credentialPanelHTML(user);
-assert.ok(html.includes('<b>2</b> / 13 已配置'));
+// 部署里不用的 CLI（codex / claude-code / cursor / agy）只在展示层隐藏：
+// 面板渲染 9 项 —— 平台集成 3 + 模型 6，凭证总量仍按可见项算。
+assert.ok(html.includes('<b>1</b> / 9 已配置'));
 assert.ok(html.includes('data-credential-setup="codeBuddyApiKey"'), 'next step follows Git → CodeBuddy');
-assert.ok(html.includes('1 / 3') && html.includes('1 / 10'));
-assert.ok(html.includes('已配置<span>2</span>') && html.includes('未配置<span>11</span>'));
-assert.equal(count(html, 'data-credential-row='), 13);
+assert.ok(html.includes('1 / 3') && html.includes('0 / 6'), 'group counters count visible kinds only');
+assert.ok(html.includes('已配置<span>1</span>') && html.includes('未配置<span>8</span>'));
+assert.equal(count(html, 'data-credential-row='), 9);
+assert.ok(!html.includes('codexApiKey') && !html.includes('claudeCodeApiKey'), 'unused CLIs stay hidden');
 assert.ok(!html.includes('credential-grid') && !html.includes('credential-savebar') && !html.includes('userCredentialForm'));
-// Unconfigured rows only offer 去配置; configured rows carry an inline editor with delete.
-assert.equal(count(html, 'data-credential-act="setup"'), 11);
-assert.equal(count(html, 'credential-editor-form'), 2);
-assert.equal(count(html, 'data-credential-act="delete"'), 2);
-for (const key of ['codeBuddyApiKey', 'claudeCodeApiKey']) {
-  const row = credentialRowHTML(cred.kind(key), user);
-  assert.ok(row.includes('去配置') && !row.includes('credential-editor-form') && !row.includes('is-configured'), key);
-  // The whole row is a hoverable button that opens the wizard; it has nothing to expand.
-  assert.ok(row.includes('class="credential-row-main credential-ink" role="button" tabindex="0">'), key);
-}
+// 已配置的行展开成内联编辑器（带删除）；未配置的行只是一行字，点行去配置，不展开。
+assert.equal(count(html, 'credential-editor-form'), 1);
+assert.equal(count(html, 'data-credential-act="delete"'), 1);
+const pendingRow = credentialRowHTML(cred.kind('codeBuddyApiKey'), user);
+assert.ok(!pendingRow.includes('is-configured') && !pendingRow.includes('credential-editor-form'), 'codeBuddyApiKey starts unconfigured');
+assert.ok(!pendingRow.includes('role="button"'), 'unconfigured rows have nothing to expand');
 assert.ok(credentialRowHTML(cred.kind('gitToken'), user).includes('class="credential-row-main credential-ink" role="button" tabindex="0" aria-expanded="false"'));
 assert.ok(!html.includes('点击任意行配置或编辑') && !html.includes('点击已配置的行展开编辑'));
 assert.ok(credentialRowHTML(cred.kind('gitToken'), user).includes('git-token-verify'), 'Git row keeps 重新校验');
@@ -634,8 +630,11 @@ assert.equal(calls.length, 0);
   // 添加凭证 starts at step 1 with configured kinds disabled.
   cred.wizard = {step: 1, kind: null, direct: false, secret: '', extra: '', guide: {}, error: ''};
   const one = credentialWizardStepOneHTML(user);
-  assert.ok(one.includes('data-wizard-kind="gitToken" disabled') && one.includes('data-wizard-kind="codexApiKey" disabled'));
-  assert.ok(!one.includes('data-wizard-kind="codeBuddyApiKey" disabled'));
+  // 已配置且没有独立弹窗的凭证在第一步置灰（去列表里改），未配置的仍可选；
+  // 部署里不用的 CLI 根本不进列表。
+  assert.ok(one.includes('data-wizard-kind="gitToken" disabled'), 'configured Git token is edited in the list');
+  assert.ok(one.includes('data-wizard-kind="codeBuddyApiKey"') && !one.includes('data-wizard-kind="codeBuddyApiKey" disabled'), 'unconfigured kinds stay selectable');
+  assert.ok(!one.includes('data-wizard-kind="codexApiKey"'), 'unused CLIs never show up');
   assert.ok(credentialWizardFootHTML().includes('data-wizard-next disabled'));
   // Going back to step 1 and picking another kind drops what was typed for the previous one.
   cred.wizard = {step: 1, kind: 'codeBuddyApiKey', direct: false, secret: 'cb_CARRY', extra: '', guide: {0: true}, error: 'x'};
@@ -679,8 +678,7 @@ assert.equal(calls.length, 0);
   assert.ok(!code.includes('不含 /v1/messages'));
 })().catch(error => { console.error(error); process.exit(1); });
 `
-	out, err := exec.Command(node, "-e", script).CombinedOutput()
-	if err != nil {
+	if out, err := runNodeScript(t, script); err != nil {
 		t.Fatalf("credential list and wizard failed: %v\n%s", err, out)
 	}
 }
@@ -1480,10 +1478,6 @@ assert.equal(issueMatchesQuery(issue, project, '不存在的标题'), false);
 }
 
 func TestWorkspaceBrowserDefaultsAndLanguageHighlighting(t *testing.T) {
-	node, err := exec.LookPath("node")
-	if err != nil {
-		t.Skip("node not installed; skipping workspace language helper check")
-	}
 	script := `
 const assert = require('node:assert/strict');
 const code = require('node:fs').readFileSync('vscode.js', 'utf8');
@@ -1567,7 +1561,7 @@ eval(extension.slice(extension.indexOf('function changesSignature('), extension.
 assert.equal(changesSignature([{path:'b',index:'M',worktree:' '},{path:'a',index:' ',worktree:'M'}]), changesSignature([{path:'a',index:' ',worktree:'M'},{path:'b',index:'M',worktree:' '}]));
 assert.notEqual(changesSignature([{path:'a',index:' ',worktree:'M'}]), changesSignature([]));
 `
-	if out, err := exec.Command(node, "-e", script).CombinedOutput(); err != nil {
+	if out, err := runNodeScript(t, script); err != nil {
 		t.Fatalf("workspace language helper check failed: %v\n%s", err, out)
 	}
 	css, err := os.ReadFile("observability.css")
@@ -1648,8 +1642,7 @@ func TestIssueFilterAndManualCloseUI(t *testing.T) {
 		t.Fatalf("app.js still contains '保存 Issue' in submit button")
 	}
 
-	node, err := exec.LookPath("node")
-	if err == nil {
+	if _, nodeErr := exec.LookPath("node"); nodeErr == nil {
 		nodeScript := `
 const fs = require('node:fs');
 const code = fs.readFileSync('` + appBundlePath(t) + `', 'utf8');
@@ -1788,7 +1781,7 @@ for (const [stored, bucket] of statusMatrix) {
   }
 }
 `
-		if out, err := exec.Command(node, "-e", nodeScript).CombinedOutput(); err != nil {
+		if out, err := runNodeScript(t, nodeScript); err != nil {
 			t.Fatalf("renderIssues node execution check failed: %v\n%s", err, out)
 		}
 	}
@@ -1949,9 +1942,9 @@ func TestGenericTemplateEditorUsesBundledRoles(t *testing.T) {
 		"refreshGenericWorkflowRoles",
 		"/api/workflows/${encodeURIComponent(id)}/agents",
 		"/api/workflows/${encodeURIComponent(state.workflow.id)}/agents",
-		"这些角色打包在通用模板里",
-		"该角色不属于当前通用模板",
-		"通用模板角色",
+		"这些伙伴打包在通用模板里",
+		"该伙伴不属于当前通用模板",
+		"通用模板伙伴",
 		"agentWizardSubject",
 		"agentWizardForeign",
 		"genericTemplateMCPOptions",
@@ -1991,7 +1984,9 @@ func TestAgentPageListAndTabbedModal(t *testing.T) {
 	}
 	app := string(appBytes)
 	for _, want := range []string{
-		"function agentConfigSummary(",
+		"function agentConfigItems(",
+		"function agentOwnerText(",
+		"function agentMonogram(",
 		"function openAgentRowMenu(",
 		"function agentSlugFromName(",
 		"function setAgentTab(",
@@ -2006,8 +2001,14 @@ func TestAgentPageListAndTabbedModal(t *testing.T) {
 			t.Fatalf("app bundle is missing agent page wiring %q", want)
 		}
 	}
-	if strings.Contains(app, "agent-row-avatar") {
-		t.Fatal("agent list rows should not render a text avatar")
+	if strings.Contains(app, `const head='<div class="agent-row agent-row-head"`) {
+		t.Fatal("partner page should no longer render a table head row")
+	}
+	// 工卡墙：每张卡自带单人标识、字段区和底部动作，不再是表格行。
+	for _, want := range []string{"agent-badge-mono", "agent-badge-fields", "agent-badge-foot", "agent-badge-back", "agent-badge-flipped", "agentMonogram(", "agent-cards"} {
+		if !strings.Contains(app, want) {
+			t.Fatalf("agent badge card is missing %q", want)
+		}
 	}
 	htmlBytes, err := os.ReadFile("index.html")
 	if err != nil {
@@ -2039,15 +2040,12 @@ func TestAgentPageListAndTabbedModal(t *testing.T) {
 	if start < 0 {
 		t.Fatal("product-v4.css is missing the agent tab strip styles")
 	}
-	for _, want := range []string{"#agentsView .agent-row", "#agentModal .agent-tab-ind", ":focus-visible"} {
+	for _, want := range []string{"#agentsView .agent-cards", "#agentsView .agent-badge", "#agentsView .agent-badge-flipped", "#agentsView .agent-figures", "#agentModal .agent-tab-ind", ":focus-visible"} {
 		if !strings.Contains(css, want) {
 			t.Fatalf("product-v4.css is missing agent page style %q", want)
 		}
 	}
-	if strings.Contains(css, ".agent-row-avatar") {
-		t.Fatal("product-v4.css still styles the removed agent row avatar")
-	}
-	if !strings.Contains(css, "#agentsView .agent-row-model.none{color:var(--hu-faint)}") {
+	if !strings.Contains(css, "#agentsView .agent-badge-fields dd.none,#agentsView .agent-badge-fields dd.zero{color:var(--hu-faint)}") {
 		t.Fatal("unselected agent model should use --hu-faint like other empty states")
 	}
 }
@@ -2555,16 +2553,16 @@ func TestCodexStyleLeftMiniRailLayout(t *testing.T) {
 			t.Fatalf("#platformRail must contain %s nav button", needle)
 		}
 	}
-	// 图标栏第 2 位仍是统计；需求列表紧跟其后，两者都是日常工作入口。
+	// 图标栏第 2 位是运行分析；看板紧跟其后，两者都是日常工作入口。
 	railNav := page[railIdx:sidebarIdx]
-	if !strings.Contains(railNav, `data-view="issues" data-tooltip="需求" aria-label="需求"`) {
-		t.Fatal("#platformRail must contain the issues entry labelled 需求")
+	if !strings.Contains(railNav, `data-view="issues" data-tooltip="看板" aria-label="看板"`) {
+		t.Fatal("#platformRail must contain the issues entry labelled 看板")
 	}
-	if !strings.Contains(railNav, `data-view="observability" data-tooltip="统计" aria-label="统计"`) {
-		t.Fatal("#platformRail observability button must be labelled 统计")
+	if !strings.Contains(railNav, `data-view="observability" data-tooltip="运行分析" aria-label="运行分析"`) {
+		t.Fatal("#platformRail observability button must be labelled 运行分析")
 	}
 	if strings.Index(railNav, `data-view="observability"`) > strings.Index(railNav, `data-view="issues"`) {
-		t.Fatal("统计 must stay before 需求 in #platformRail")
+		t.Fatal("运行分析 must stay before 需求 in #platformRail")
 	}
 	if strings.Contains(page[sidebarIdx:], `data-view="observability"`) {
 		t.Fatal("settings navigation must not duplicate the 统计 entry")
@@ -2573,10 +2571,13 @@ func TestCodexStyleLeftMiniRailLayout(t *testing.T) {
 		t.Fatal("settings navigation must contain the runners entry")
 	}
 
-	// 3. 待我确认入口在顶部工具条上，带审批徽标；底部包含完整个人信息与弹窗入口
+	// 3. 待我确认入口在顶栏右侧（带审批徽标）；图标栏底部包含完整个人信息与弹窗入口
 	railContent := page[railIdx:sidebarIdx]
-	if !strings.Contains(railContent, `id="railApprovalsBtn"`) || !strings.Contains(railContent, `id="railApprovalBadge"`) {
-		t.Fatal("#platformRail must carry the approvals action with its badge in the rail head")
+	if strings.Contains(railContent, `id="railApprovalsBtn"`) {
+		t.Fatal("待我确认 moved to the topbar, not the rail head")
+	}
+	if !strings.Contains(page, `id="railApprovalsBtn"`) || !strings.Contains(page, `id="railApprovalBadge"`) {
+		t.Fatal("the topbar must carry the approvals action with its badge")
 	}
 	if !strings.Contains(railContent, `id="userProfileWrap"`) || !strings.Contains(railContent, `id="userProfilePopover"`) {
 		t.Fatal("#platformRail must host #userProfileWrap and #userProfilePopover at bottom")
@@ -2627,7 +2628,7 @@ func TestCodexStyleLeftMiniRailLayout(t *testing.T) {
 		t.Fatal("user profile popover must retain uppLogoutBtn")
 	}
 
-	// 7. 验证中间侧边栏移除了与左上角重复的 Logo，且 app.js 在需求列表与运行记录等视图中自动隐藏对话侧栏
+	// 7. 验证中间侧边栏移除了与左上角重复的 Logo，且 app.js 在看板与运行记录等视图中自动隐藏对话侧栏
 	if strings.Contains(middleSidebarContent[:mainIdx], `class="brand"`) {
 		t.Fatal(".platform-sidebar must not contain .brand (duplicated with mini rail logo)")
 	}
@@ -2639,8 +2640,8 @@ func TestCodexStyleLeftMiniRailLayout(t *testing.T) {
 	// sops / flow / agents 自带内部布局（流程设计器有角色面板），同样不该再套一层侧栏。
 	// 定时任务不在此列：它现在是设置侧栏「流程与任务」里的入口，需要侧栏导航。
 	// 项目页也是自带布局的一级入口，不该再套一层设置侧栏。
-	if !strings.Contains(appJs, "const noSidebarViews = ['issues', 'approvals', 'observability', 'sops', 'flow', 'agents', 'dashboard', 'projectRoom'];") {
-		t.Fatal("app.js must hide the sidebar on the rail-only pages: 需求、待我确认、统计、流程、角色、项目、项目房间")
+	if !strings.Contains(appJs, "const noSidebarViews = ['issues', 'approvals', 'observability', 'sops', 'flow', 'agents', 'dashboard', 'projectRoom', 'collaboration'];") {
+		t.Fatal("app.js must hide the sidebar on the rail-only pages: 需求、待我确认、统计、流程、角色、项目、项目房间、AI 工作台")
 	}
 	managed := appJs[strings.Index(appJs, "const settingsManagementViews="):]
 	managed = managed[:strings.Index(managed, "\n")]
@@ -2652,15 +2653,15 @@ func TestCodexStyleLeftMiniRailLayout(t *testing.T) {
 			t.Fatalf("%s lives in the settings sidebar and must enter settings management mode", view)
 		}
 	}
-	if !strings.Contains(appJs, "observability:'统计'") {
-		t.Fatal("viewTitles.observability must be 统计")
+	if !strings.Contains(appJs, "observability:'运行分析'") {
+		t.Fatal("viewTitles.observability must be 运行分析")
 	}
 	accessBytes, err := Files.ReadFile("app/access.js")
 	if err != nil {
 		t.Fatal(err)
 	}
 	access := string(accessBytes)
-	for _, want := range []string{"['observability','统计','用量分析 · Token 与质量']", "['issues','需求列表'"} {
+	for _, want := range []string{"['observability','运行分析','用量、交付与每次执行']", "['issues','看板'"} {
 		if !strings.Contains(access, want) {
 			t.Fatalf("command palette is missing %q", want)
 		}

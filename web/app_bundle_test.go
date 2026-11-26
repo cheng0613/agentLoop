@@ -64,7 +64,9 @@ func appBundlePath(t testing.TB) string {
 	if err := os.WriteFile(path, data, 0o644); err != nil {
 		t.Fatal(err)
 	}
-	return path
+	// 路径会直接拼进 node 脚本的单引号字符串里（Windows 的反斜杠会被当成
+	// 转义序列，把路径吃成乱码），统一用正斜杠：node 在 Windows 也认。
+	return filepath.ToSlash(path)
 }
 
 func TestAppBundleFilesAreEmbeddedAndListed(t *testing.T) {

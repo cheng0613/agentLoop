@@ -27,11 +27,161 @@ html[data-theme] .topbar {
   html[data-theme] .topbar { background: var(--panel); }
 }
 
+/* ---------- 布局：左面包屑 / 中搜索 / 右项目与操作 ----------
+   前进后退回到图标栏顶部工具条（设计稿的位置），顶栏左侧只剩面包屑。
+   三栏网格让搜索真正居中，而不是被两侧内容推来推去。 */
+.topbar,
+html[data-theme] .topbar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 440px) minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  padding: 0 16px 0 12px;
+}
+.topbar-left,
+.topbar-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.topbar-right { justify-content: flex-end; }
+.topbar-mid { display: flex; justify-content: center; min-width: 0; }
+
+/* 前进 / 后退的主入口在图标栏工具条；顶栏这一对只在图标栏整体隐藏
+   （≤1000px）时顶上来，宽屏不重复。 */
+.topbar-nav { display: none; align-items: center; gap: 2px; flex: none; }
+@media (max-width: 1000px) {
+  .topbar-nav { display: flex; }
+}
+
+/* 顶栏图标按钮：28px，悬停只改底色。 */
+.topbar-icon-btn {
+  box-sizing: border-box;
+  width: 28px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  transition: background-color .15s var(--topbar-ease), color .15s var(--topbar-ease);
+}
+.topbar-icon-btn:is(:hover, :focus-visible):not(:disabled) {
+  background: var(--topbar-hover);
+  color: var(--text);
+}
+.topbar-icon-btn:disabled { opacity: .3; cursor: default; }
+/* 待我确认：占据原来语言切换的位置，只保留图标 + 计数徽标。 */
+.topbar .topbar-approvals {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.topbar .topbar-approvals:is(:hover, :focus-visible) {
+  color: var(--text);
+  background: var(--topbar-hover);
+}
+.topbar .topbar-approvals svg { flex: 0 0 auto; }
+/* 有数字时挂在右上角，不挤走图标。 */
+.topbar .topbar-approvals-badge {
+  position: absolute;
+  top: -3px;
+  right: -5px;
+  min-width: 15px;
+  height: 15px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: var(--red);
+  color: #fff;
+  font: 600 10px/15px var(--sans);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  pointer-events: none;
+}
+.topbar .topbar-approvals-badge[hidden] { display: none; }
+.topbar-icon-btn:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--topbar-accent) 60%, transparent);
+  outline-offset: 1px;
+}
+
+/* 顶栏搜索：长得像输入框，点一下把焦点交给命令面板自己的输入框。 */
+.topbar-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  max-width: 440px;
+  height: 32px;
+  padding: 0 8px 0 10px;
+  box-sizing: border-box;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--bg);
+  color: var(--muted-2);
+  cursor: text;
+  transition: border-color .15s var(--topbar-ease), background-color .15s var(--topbar-ease);
+}
+.topbar-search:hover { border-color: var(--line-strong); }
+.topbar-search:focus-within {
+  border-color: color-mix(in srgb, var(--topbar-accent) 45%, var(--line));
+  background: var(--panel);
+}
+.topbar-search input {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font: 400 13px/1 var(--sans, ui-sans-serif);
+  outline: none;
+  cursor: text;
+}
+.topbar-search input::placeholder { color: var(--muted-2); }
+.topbar-search kbd {
+  flex: none;
+  padding: 1px 6px;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  color: var(--muted-2);
+  font: 11px/1.6 var(--mono, ui-monospace);
+}
+
+@media (max-width: 860px) {
+  .topbar,
+  html[data-theme] .topbar { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; }
+  .topbar-search kbd { display: none; }
+}
+@media (max-width: 620px) {
+  /* 窄到手机宽度：左右两侧按内容宽度，中间搜索吃掉剩下的空间。 */
+  .topbar,
+  html[data-theme] .topbar {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: 6px;
+    padding: 0 10px 0 6px;
+  }
+  .topbar-search { max-width: none; padding-right: 10px; }
+  .topbar-search input { font-size: 12.5px; }
+}
+
 /* Search entry. */
 .topbar .command-trigger {
   height: 34px !important;
   border: 1px solid var(--line) !important;
-  border-radius: 9px !important;
+  border-radius: 10px !important;
   background: var(--bg-soft) !important;
   color: var(--muted-2) !important;
   box-shadow: none !important;
@@ -80,9 +230,9 @@ html[data-theme] .topbar {
   min-width: 160px;
   max-width: 220px;
   height: 34px;
-  padding: 0 10px 0 12px;
+  padding: 0 12px 0 12px;
   border: 1px solid var(--line);
-  border-radius: 9px;
+  border-radius: 10px;
   background: var(--bg-soft);
   color: var(--text);
   font-family: inherit;
@@ -125,7 +275,7 @@ html[data-theme] .topbar {
   .topbar .hui-select-trigger { min-width: 0; max-width: 150px; }
 }
 @media (max-width: 760px) {
-  .topbar .hui-select-trigger { max-width: 130px; padding: 0 8px 0 10px; }
+  .topbar .hui-select-trigger { max-width: 130px; padding: 0 8px 0 12px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

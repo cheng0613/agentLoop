@@ -1,28 +1,19 @@
 package web
 
 import (
-	"os/exec"
 	"strings"
 	"testing"
 )
 
 func TestBotSessionSearchAndTypes(t *testing.T) {
-	node, err := exec.LookPath("node")
-	if err != nil {
-		t.Skip("node not installed")
-	}
 	script := `const assert=require('node:assert/strict'),vm=require('node:vm'),fs=require('node:fs');const ctx={};vm.createContext(ctx);vm.runInContext(fs.readFileSync('app/bots.js','utf8'),ctx);const sessions=[{name:'研发群',type:'group'},{name:'Alice',type:'single'}];assert.equal(ctx.filteredBotSessions(sessions,'研发')[0].type,'group');assert.equal(ctx.filteredBotSessions(sessions,'ALICE')[0].type,'single');assert.equal(ctx.filteredBotSessions(sessions,'不存在').length,0);assert.equal(ctx.botTypeLabel('group'),'群聊');assert.equal(ctx.botTypeLabel('single'),'单聊');assert.equal(ctx.filteredBotSessions(sessions,'').length,2);ctx.escapeHTML=x=>String(x);assert.match(ctx.botModelPickerHTML({model:'gpt-6.1-sol'}),/name="model" value="gpt-6.1-sol"/);assert.match(fs.readFileSync('app/bots.js','utf8'),/name="model"/);`
-	out, err := exec.Command(node, "-e", script).CombinedOutput()
+	out, err := runNodeScript(t, script)
 	if err != nil {
 		t.Fatalf("search: %v %s", err, out)
 	}
 }
 
 func TestBotTabsListAndGuidedSteps(t *testing.T) {
-	node, err := exec.LookPath("node")
-	if err != nil {
-		t.Skip("node not installed")
-	}
 	script := `
 const assert=require('node:assert/strict'),vm=require('node:vm'),fs=require('node:fs');
 const ctx={escapeHTML:x=>String(x??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]),isPlatformAdmin:()=>false,currentProject:()=>ctx.project,project:{name:'AgentFlow',ownerId:9,members:[]},state:{authRequired:false}};
@@ -115,6 +106,7 @@ assert.match(steps,/class="bot-step active" data-bot-step="2"/);
 assert.match(steps,/data-bot-step="3" disabled/);
 
 for(const status of ['pending','sending'])assert.match(ctx.botStatusBadge(status),/hui-lamp/,status+' breathes');
+for(const status of ['pending','sending'])assert.match(ctx.botStatusBadge(status),/hui-lamp is-live/,'live lamps opt into the shared breathing state');
 for(const status of ['sent','failed','target_unavailable','cancelled'])assert.doesNotMatch(ctx.botStatusBadge(status),/hui-lamp/,status+' stays still');
 assert.match(ctx.botStatusBadge('sent'),/hui-badge" data-size="sm" data-tone="success"/);assert.match(ctx.botStatusBadge('failed'),/hui-badge" data-size="sm" data-tone="error"/);assert.match(ctx.botStatusBadge('pending'),/data-tone="info"[\s\S]*等待发送/);
 assert.match(ctx.botConnectionBadge('reconnecting'),/hui-lamp[\s\S]*重连中/);assert.doesNotMatch(ctx.botConnectionBadge('connected'),/hui-lamp/);
@@ -153,9 +145,10 @@ assert.match(css,/@media\(max-width:680px\)\{[\s\S]*\.bot-col-sub\{display:none\
 assert.doesNotMatch(css,/\.page-header|\.bot-edit-head/,'Bot page uses the shared page heading');
 assert.doesNotMatch(css,/--hui-[a-z-]+:/,'Bot page reads the shared tokens instead of declaring them');
 const sharedCSS=fs.readFileSync('app/harness-ui.css','utf8');
-assert.match(sharedCSS,/\.hui-lamp::after \{[^}]*animation: huiBreath /,'live badges breathe through the shared lamp');
-for(const token of ['--hui-accent: #7b61ff','--hui-text: #252529','--hui-border: #eae9ee','--hui-success: #338768','--hui-error: #c15161'])assert.ok(sharedCSS.includes(token),token);
-assert.match(sharedCSS,/html\[data-theme="dark"\] \{[^}]*--hui-accent: #a08aff[^}]*--hui-surface: #141417/,'dark tokens');
+assert.match(sharedCSS,/\.hui-lamp\.is-live::after \{[^}]*animation: huiBreath /,'live badges breathe through the shared lamp');
+// Harness 令牌现在全部指向主令牌，页面不再自带一套十六进制色值。
+for(const token of ['--hui-accent: var(--blue)','--hui-text: var(--text)','--hui-border: var(--line)','--hui-success: var(--green)','--hui-error: var(--red)'])assert.ok(sharedCSS.includes(token),token);
+assert.match(sharedCSS,/html\[data-theme="dark"\] \{[^}]*--hui-accent: var\(--blue\)[^}]*--hui-surface: var\(--panel\)/,'dark theme remaps to the same main tokens');
 assert.match(css,/#botsContent \.bot-record-tabs\.sliding-tabs\[data-sliding-tabs\]>\[data-sliding-indicator\]\{[^}]*height:2px!important[^}]*background:var\(--hui-accent\)/,'records use an underline');
 assert.match(css,/\.bot-list-table tbody tr:hover \.bot-row-actions,\.bot-list-table tbody tr:focus-within \.bot-row-actions\{opacity:1\}/);
 assert.doesNotMatch(css,/\.bot-check input\[type="checkbox"\]\{appearance:none/,'bot switches use the global Harness switch');
@@ -177,18 +170,12 @@ assert.match(tabs,/role="tab" aria-selected="true" class="active" data-bot-tab="
 assert.match(tabs,/role="tab" aria-selected="false" class="" data-bot-tab="list"/);
 assert.match(records,/role="tab" aria-selected="true" class="active" data-bot-records="interactions"/);
 `
-	cmd := exec.Command(node, "-e", script)
-	out, err := cmd.CombinedOutput()
-	if err != nil {
+	if out, err := runNodeScript(t, script); err != nil {
 		t.Fatalf("bot tabs: %v %s", err, out)
 	}
 }
 
 func TestBotHeadingAddButtonState(t *testing.T) {
-	node, err := exec.LookPath("node")
-	if err != nil {
-		t.Skip("node not installed")
-	}
 	script := `
 const assert=require('node:assert/strict'),vm=require('node:vm'),fs=require('node:fs');
 const add={hidden:false,disabled:false,onclick:null};
@@ -210,17 +197,12 @@ paint();assert.equal(add.disabled,true,'viewer cannot add');
 ctx.state={authRequired:false,projectFilter:''};paint();assert.equal(add.hidden,true,'no project, no add');
 console.log('BOT_HEADING_OK');
 `
-	out, err := exec.Command(node, "-e", script).CombinedOutput()
-	if err != nil || !strings.Contains(string(out), "BOT_HEADING_OK") {
+	if out, err := runNodeScript(t, script); err != nil || !strings.Contains(string(out), "BOT_HEADING_OK") {
 		t.Fatalf("bot heading: %v %s", err, out)
 	}
 }
 
 func TestBotDeleteClearsErrorAndIgnoresRepeat(t *testing.T) {
-	node, err := exec.LookPath("node")
-	if err != nil {
-		t.Skip("node not installed")
-	}
 	script := `
 const assert=require('node:assert/strict'),vm=require('node:vm'),fs=require('node:fs');
 const calls=[];let fail=true,release;
@@ -244,9 +226,7 @@ vm.runInContext('loadBots=()=>{};botUI.projectId="p1";botUI.items=[{id:"b2",name
  console.log('BOT_DELETE_OK');
 })().catch(e=>{console.error(e);process.exit(1)});
 `
-	cmd := exec.Command(node, "-e", script)
-	out, err := cmd.CombinedOutput()
-	if err != nil || !strings.Contains(string(out), "BOT_DELETE_OK") {
+	if out, err := runNodeScript(t, script); err != nil || !strings.Contains(string(out), "BOT_DELETE_OK") {
 		t.Fatalf("bot delete: %v %s", err, out)
 	}
 }
