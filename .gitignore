@@ -30,3 +30,6 @@ test-results/
 # 设计审计与 OpenDesign 本地稿件工作区（非代码产物）
 .audit/
 opendesign-projects/
+
+# 本地备份（数据库 dump / 数据目录打包），不进仓库
+backups/

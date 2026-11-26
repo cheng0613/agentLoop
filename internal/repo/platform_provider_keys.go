@@ -15,10 +15,13 @@ import (
 //
 // 这张表取代了 platform_codebuddy_keys 的单行模型：CodeBuddy 只是其中一行。
 // 旧表保留一个版本周期用于回滚，读取时仍会兜底（见 SharedCodeBuddyKey）。
+//
+// base_url 是 TEXT 且不带 DEFAULT：MySQL 8.4 拒绝给 TEXT 列设默认值，
+// 否则空库启动时 AutoMigrate 建表失败，平台直接起不来。
 type platformProviderKeyRow struct {
 	Provider     string     `gorm:"column:provider;primaryKey;size:64"`
 	APIKey       string     `gorm:"column:api_key;type:text;not null"`
-	BaseURL      string     `gorm:"column:base_url;type:text;not null;default:''"`
+	BaseURL      string     `gorm:"column:base_url;type:text;not null"`
 	Protocol     string     `gorm:"column:protocol;size:32;not null;default:''"`
 	Models       string     `gorm:"column:models;type:text;not null"`
 	DefaultModel string     `gorm:"column:default_model;size:191;not null;default:''"`
