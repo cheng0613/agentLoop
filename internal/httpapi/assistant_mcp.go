@@ -176,6 +176,12 @@ func (h *assistantHandlers) callAssistantPlatform(ctx context.Context, user doma
 			input.Query["limit"] = strconv.Itoa(issueListDefaultLimit)
 		}
 	}
+	// 写入工具的 projectId 由平台补齐：模型经常省略，保存端点却必填。
+	// 草稿路径（assistant_approval.go）已经补过；工具直调路径走这里，
+	// 之前漏了，于是「用对话建 SOP 的角色」会收到“角色需要 projectId”。
+	if !op.ReadOnly {
+		input.Body = injectAssistantBodyProjectID(op.Name, input.Body, projectID)
+	}
 	if !op.ReadOnly && mode.ReviewWrites {
 		// Review the final merged payload immediately before the real handler.
 		review := reviewAssistantAction(ctx, op.Name, op.Description, map[string]any{"path": input.Path, "query": input.Query, "body": input.Body})
@@ -257,6 +263,28 @@ func assistantMCPCallArguments(call assistantMCPCall) map[string]any {
 		}
 	}
 	return args
+}
+
+// injectAssistantBodyProjectID 把会话所在项目补进写入工具的 body。
+// 复用草稿路径的规则：项目资源补缺失的 projectId，平台级资源去掉误填的，
+// 无项目的对话保持原样。类型不合法时原样返回，交给处理器报错。
+func injectAssistantBodyProjectID(tool string, body any, projectID string) any {
+	if body == nil {
+		return body
+	}
+	raw, err := json.Marshal(body)
+	if err != nil {
+		return body
+	}
+	patched := injectAssistantDraftProjectID(tool, raw, projectID)
+	if string(patched) == string(raw) {
+		return body
+	}
+	var out any
+	if json.Unmarshal(patched, &out) != nil {
+		return body
+	}
+	return out
 }
 
 func assistantToolInput(call assistantMCPCall) mcpserver.ToolInput {

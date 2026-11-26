@@ -86,8 +86,42 @@ func TestAssistantDraftScopeCoversEveryWriteTool(t *testing.T) {
 			t.Errorf("%s: classified but no longer a public write tool", name)
 		}
 	}
+	// 工具直调路径必须和草稿路径同一套规则：CLI 会话直接调 agents_save
+	// 时，body 里没有 projectId 也要能建成角色（曾报“角色需要 projectId”）。
+	for _, c := range []struct {
+		body      string
+		projectID string
+		want      string
+	}{
+		{`{"id":"a","name":"A"}`, "chat-project", "chat-project"},
+		{`{"id":"a","name":"A"}`, "", ""},
+		{`{"id":"a","name":"A","projectId":""}`, "chat-project", "chat-project"},
+		{`{"id":"a","name":"A","projectId":"other"}`, "chat-project", "other"},
+	} {
+		got, ok := injectAssistantBodyProjectID("agents_save", mustJSON(t, c.body), c.projectID).(map[string]any)
+		if !ok {
+			t.Fatalf("agents_save %s: body is not an object", c.body)
+		}
+		pid, _ := got["projectId"].(string)
+		if pid != c.want {
+			t.Errorf("agents_save %s (project %q): projectId = %q, want %q", c.body, c.projectID, pid, c.want)
+		}
+	}
+	if got, _ := injectAssistantBodyProjectID("projects_save", mustJSON(t, `{"id":"p","name":"P","projectId":"chat-project"}`), "chat-project").(map[string]any); got["projectId"] != nil {
+		t.Fatalf("projects_save kept the chat project: %v", got)
+	}
+
 	// A chat without a project injects nothing.
 	if got := injectAssistantDraftProjectID("agents_save", json.RawMessage(`{"id":"a","name":"A"}`), ""); strings.Contains(string(got), "projectId") {
 		t.Fatalf("no-project chat injected a project: %s", got)
 	}
+}
+
+func mustJSON(t *testing.T, raw string) any {
+	t.Helper()
+	var out any
+	if err := json.Unmarshal([]byte(raw), &out); err != nil {
+		t.Fatalf("bad fixture %s: %v", raw, err)
+	}
+	return out
 }
