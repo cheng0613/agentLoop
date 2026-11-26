@@ -48,12 +48,12 @@ const STEPS = [
   {
     id: "auth",
     title: "凭据与授权",
-    desc: "GitHub 访问与模型密钥",
+    desc: "GitLab / GitHub 访问与模型密钥",
   },
   {
     id: "project",
     title: "项目与仓库",
-    desc: "选择或新建项目，绑定 GitHub 仓库",
+    desc: "选择或新建项目，绑定代码仓库",
   },
   {
     id: "workflow",
@@ -1187,6 +1187,10 @@ export default function QuickAccessWizard({
   const wizardStepCount = STEPS.length - 1;
   const gitReady = Boolean(storedUser?.gitHubCredentialConfigured || gitToken.trim());
   const hasSSHKeys = Boolean(storedUser?.gitSshKeyConfigured);
+  // GitLab 走按主机的 HTTPS 令牌或 SSH 密钥，任一配好就算就绪。
+  const gitlabReady = Boolean(
+    storedUser?.gitHttpCredentialsConfigured || storedUser?.gitSshKeyConfigured,
+  );
   const selectedSSHRepo = parsedRepo || parseGongfengRepo(defaultRepo?.cloneUrl);
   const sshKeysLoaded = sshCredentials.userId === user?.id && sshCredentials.keys !== null;
   const hasSSHKey = (remote) => sshKeysLoaded && !sshCredentials.error && sshCredentials.keys.some(
@@ -1287,8 +1291,16 @@ export default function QuickAccessWizard({
     if (saving) return;
     setError("");
     if (activeStep.id === "auth") {
-      if (!gitReady && !hasSSHKeys && !codeBuddyReady && !sponsoredModel) {
-        setError("请先配置 GitHub Git Token、Git SSH 密钥或 CodeBuddy API Key。");
+      if (
+        !gitlabReady &&
+        !gitReady &&
+        !hasSSHKeys &&
+        !codeBuddyReady &&
+        !sponsoredModel
+      ) {
+        setError(
+          "请先配置 GitLab / GitHub 的访问令牌或 SSH 密钥，或 CodeBuddy API Key。",
+        );
         return;
       }
       setSaving(true);
@@ -1823,6 +1835,27 @@ export default function QuickAccessWizard({
 
                   {activeStep.id === "auth" ? (
                     <div className="qa-pane">
+                      {/* 团队主仓库在 GitLab：GitLab 的令牌与 SSH 密钥排在 GitHub 之前，
+                          用户第一步看到的就是自己每天要用的那套凭据。 */}
+                      <section className="qa-cred-card">
+                        <header className="qa-cred-head">
+                          <div>
+                            <strong>GitLab 代码仓库授权</strong>
+                            <span>
+                              HTTPS 访问令牌或 SSH 密钥；克隆、建分支、推送与创建 MR 都用它
+                            </span>
+                          </div>
+                          <StatusPill ok={gitlabReady} />
+                        </header>
+                        <div className="qa-cred-body">
+                          <button type="button" className="qa-btn qa-btn-primary qa-btn-sm" onClick={() => openCredentialSettings("gitHttpCredentials")}>
+                            {storedUser?.gitHttpCredentialsConfigured ? "管理 GitLab 访问令牌" : "连接 GitLab"}
+                          </button>
+                          <p className="qa-hint">按主机配置个人访问令牌：GitLab 需要 <code>api</code> 与 <code>write_repository</code> 权限。在个人配置中完成，返回后继续。</p>
+                          <p className="qa-hint">用 SSH 地址克隆 GitLab 仓库：<button type="button" className="qa-link-btn" onClick={() => openCredentialSettings("gitSshKey")}>{hasSSHKeys ? "管理 Git SSH 密钥" : "配置 Git SSH 密钥"}</button></p>
+                        </div>
+                      </section>
+
                       <section className="qa-cred-card">
                         <header className="qa-cred-head">
                           <div>
@@ -1838,8 +1871,6 @@ export default function QuickAccessWizard({
                             {storedUser?.gitHubCredentialConfigured ? "管理 GitHub 授权" : "连接 GitHub"}
                           </button>
                           <p className="qa-hint">在个人配置中完成授权，返回后继续；无需手动复制令牌。</p>
-                          <p className="qa-hint">GitLab 等 SSH 仓库：<button type="button" className="qa-link-btn" onClick={() => openCredentialSettings("gitSshKey")}>{hasSSHKeys ? "管理 Git SSH 密钥" : "配置 Git SSH 密钥"}</button></p>
-                          <p className="qa-hint">工作区访问 GitLab、GitHub Enterprise 等 HTTPS 主机：<button type="button" className="qa-link-btn" onClick={() => openCredentialSettings("gitHttpCredentials")}>{storedUser?.gitHttpCredentialsConfigured ? "管理 Git 访问令牌" : "配置 Git 访问令牌"}</button></p>
                           <details>
                             <summary>使用访问令牌（高级）</summary>
                           <div className="qa-input-row">
@@ -2173,7 +2204,7 @@ export default function QuickAccessWizard({
                                     className="qa-input qa-mono"
                                     value={repoUrl}
                                     onChange={(e) => setRepoUrl(e.target.value)}
-                                    placeholder="https://github.com/owner/repo"
+                                    placeholder="https://gitlab.com/group/repo 或 git@gitlab.com:group/repo.git"
                                   />
                                 </label>
                                 <div className="qa-field">
@@ -2349,7 +2380,7 @@ export default function QuickAccessWizard({
                                 className={`qa-dot ${(sshRepository ? sshReady : gitReady) && (codeBuddyReady || sponsoredModel) ? "is-ok" : ""}`}
                               />
                               <span>
-                                {sshRepository ? "Git SSH" : "GitHub"} {(sshRepository ? sshReady : gitReady) ? "已配置" : "未配置"} ·
+                                {sshRepository ? "Git SSH" : "Git 访问"} {(sshRepository ? sshReady : gitReady || gitlabReady) ? "已配置" : "未配置"} ·
                                 CodeBuddy{" "}
                                 {codeBuddyReady
                                   ? "已配置"

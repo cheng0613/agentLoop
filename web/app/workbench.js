@@ -81,17 +81,20 @@ function codeBuddyEnvironmentIntent(value){
 function codeBuddyEnvironmentLegacy(value){const raw=String(value||'').trim();return !!raw&&!codeBuddyEnvironment(raw)}
 function codeBuddyKeyURL(value){return (codeBuddyEnvironmentIntent(value)||CODEBUDDY_ENVIRONMENTS[0]).keyUrl}
 function codeBuddyKeyLinkLabel(value){return `前往${(codeBuddyEnvironmentIntent(value)||CODEBUDDY_ENVIRONMENTS[0]).label}获取 API Key`}
+// 平台集成按「团队主仓库」排序：GitLab 的令牌与 SSH 密钥排在 GitHub 之前，
+// 用户打开个人配置第一眼就是每天要用的那两行。GitLab 与自建实例都走
+// 按主机的 HTTPS 令牌/SSH 密钥，GitHub 另外提供专用的 PAT 校验与 OAuth。
 const CREDENTIAL_KINDS=[
-  {key:'gitToken',group:'platform',name:'GitHub',short:'仓库授权',logo:'github',monochrome:true,
-    use:'克隆私有仓库、创建任务分支、推送交付产物',
-    description:'用于克隆私有仓库、创建任务分支及推送交付产物。',
+  {key:'gitHttpCredentials',group:'platform',name:'GitLab 访问令牌',short:'HTTPS 访问令牌',icon:'lock',
+    use:'按主机管理 HTTPS 个人访问令牌，工作区的 git、glab、gh 自动认证',dialog:()=>openGitHTTPCredentials(),action:'管理令牌'},
+  {key:'gitSshKey',group:'platform',name:'Git SSH 密钥',short:'Git SSH 密钥',icon:'key',
+    use:'SSH 密钥用于克隆和推送（GitLab 与 GitHub 都支持）；创建 MR/PR 需要访问令牌',dialog:()=>openGitSSHKeys(),action:'管理密钥'},
+  {key:'gitToken',group:'platform',name:'GitHub 授权',short:'GitHub 个人访问令牌',logo:'github',monochrome:true,
+    use:'GitHub 专用：克隆私有仓库、创建任务分支、推送交付产物',
+    description:'GitHub 专用个人访问令牌，用于克隆私有仓库、创建任务分支及推送交付产物。GitLab 请用上面的「GitLab 访问令牌」。',
     guide:[['打开 GitHub「Settings → Developer settings → Personal access tokens」','https://github.com/settings/tokens','前往 GitHub 申请个人访问令牌'],['新建令牌，为目标仓库授予 <code>Contents</code> 和 <code>Pull requests</code> 的读写权限'],['复制令牌粘贴到下方，保存前会自动校验权限']],
     placeholder:'请输入个人访问令牌（PAT）',hint:'保存前会先校验令牌有效性与权限',
-    impact:'依赖私有仓库的 SOP 将无法克隆或推送仓库。'},
-  {key:'gitSshKey',group:'platform',name:'Git SSH',short:'Git SSH 密钥',icon:'key',
-    use:'SSH 密钥用于克隆和推送；创建 PR/MR 需要访问令牌',dialog:()=>openGitSSHKeys(),action:'管理密钥'},
-  {key:'gitHttpCredentials',group:'platform',name:'Git HTTPS',short:'Git 访问令牌',icon:'lock',
-    use:'按主机管理 HTTPS 访问令牌，工作区的 git、gh、glab 自动认证',dialog:()=>openGitHTTPCredentials(),action:'管理令牌'},
+    impact:'依赖私有 GitHub 仓库的 SOP 将无法克隆或推送仓库。'},
   {key:'codeBuddyApiKey',group:'model',name:'CodeBuddy',short:'CodeBuddy API Key',logo:'codebuddy',
     use:'AI 对话与 SOP 的 CodeBuddy 执行器',
     description:'AI 对话（含 Claude、GPT 等模型）和 SOP 的 CodeBuddy 执行器都使用它；网络环境按账号所在环境配置。',

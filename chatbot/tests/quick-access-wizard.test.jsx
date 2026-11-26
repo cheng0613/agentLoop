@@ -156,7 +156,7 @@ describe("QuickAccessWizard", () => {
       await waitFor(() => expect(apiMock).toHaveBeenCalledWith("/api/users/1/git-ssh-keys"));
       await userAction.click(screen.getByRole("button", { name: "下一步" }));
       await screen.findByText("项目与仓库", { selector: "h3" });
-      const address = screen.getByPlaceholderText(/https:\/\/github.com\/owner\/repo/);
+      const address = screen.getByPlaceholderText(/gitlab\.com\/group\/repo/);
       await userAction.type(address, "git@gitlab.example.org:team/repo.git");
       expect(screen.queryByText(/尚未配置 .* 的 SSH 密钥/)).toBeNull();
       expect(screen.queryByRole("button", { name: "配置此仓库的 SSH 密钥" })).toBeNull();
@@ -203,7 +203,7 @@ describe("QuickAccessWizard", () => {
     );
     await screen.findByRole("dialog");
     await userAction.click(screen.getByRole("button", { name: "下一步" }));
-    expect(screen.getByRole("alert")).toHaveTextContent("请先配置 GitHub Git Token、Git SSH 密钥或 CodeBuddy API Key");
+    expect(screen.getByRole("alert")).toHaveTextContent("请先配置 GitLab / GitHub 的访问令牌或 SSH 密钥，或 CodeBuddy API Key");
     expect(screen.queryByText(/工蜂/)).toBeNull();
     await userAction.click(screen.getByText("使用访问令牌（高级）"));
     await userAction.type(
@@ -402,7 +402,7 @@ describe("QuickAccessWizard", () => {
     await userAction.clear(name);
     await userAction.type(name, "新项目");
     await userAction.type(
-      screen.getByPlaceholderText("https://github.com/owner/repo"),
+      screen.getByPlaceholderText(/gitlab\.com\/group\/repo/),
       "https://github.com/team/repo",
     );
     expect(screen.getByText(/已识别仓库/)).toBeInTheDocument();
@@ -467,7 +467,7 @@ describe("QuickAccessWizard repository permission (#122)", () => {
     renderWizard();
     await openProjectStep(userAction);
     expect(screen.getByRole("note")).toHaveTextContent("只有它的 Owner 或平台管理员可以绑定仓库");
-    const input = screen.getByPlaceholderText("https://github.com/owner/repo");
+    const input = screen.getByPlaceholderText(/gitlab\.com\/group\/repo/);
     await userAction.type(input, "https://github.com/team/repo");
     await userAction.click(screen.getByRole("button", { name: "下一步" }));
     // Blocked here, not on the last step, and nothing was written.
@@ -479,7 +479,7 @@ describe("QuickAccessWizard repository permission (#122)", () => {
     // "Create my own project" keeps the typed repository.
     await userAction.click(screen.getByRole("button", { name: "新建自己的项目并绑定" }));
     expect(screen.getByRole("tab", { name: /新建项目/ })).toHaveAttribute("aria-selected", "true");
-    expect(screen.getByPlaceholderText("https://github.com/owner/repo")).toHaveValue("https://github.com/team/repo");
+    expect(screen.getByPlaceholderText(/gitlab\.com\/group\/repo/)).toHaveValue("https://github.com/team/repo");
     expect(screen.queryByRole("note")).toBeNull();
     apiMock.mockReset();
   });
@@ -495,7 +495,7 @@ describe("QuickAccessWizard repository permission (#122)", () => {
     const userAction = userEvent.setup();
     renderWizard();
     await openProjectStep(userAction);
-    await userAction.type(screen.getByPlaceholderText("https://github.com/owner/repo"), "https://github.com/team/repo");
+    await userAction.type(screen.getByPlaceholderText(/gitlab\.com\/group\/repo/), "https://github.com/team/repo");
     await userAction.click(screen.getByRole("button", { name: "跳过绑定，继续体验" }));
     await userAction.click(screen.getByRole("button", { name: "下一步" }));
     await screen.findByText("默认角色与 SOP", { selector: "h3" });
