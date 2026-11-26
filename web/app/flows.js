@@ -161,7 +161,8 @@ function renderWorkflowMeta(){
   const previewOn=!!wf.preview?.enabled, hasPreviewNode=(wf.nodes||[]).some(n=>isPreviewBuildNode(n.id));
   if(previewOn!==hasPreviewNode)syncPreviewBuildGraph();
   $('#workflowSandbox').innerHTML=(state.data.sandboxes||[]).filter(s=>catalogVisible(s.projectId,s.shared)).map(s=>`<option value="${escapeHTML(s.id)}" ${s.id===wf.sandboxProfileId?'selected':''}>${escapeHTML(s.name)}${catalogForeign(s.projectId)?' · 共享':''}</option>`).join('');
-  const pill=$('#flowSettingsPill');if(pill)pill.textContent=catalogGeneric(wf)?(isPlatformAdmin()?'通用模板 · 可编辑':'通用模板'):`${wf.status==='published'?'已发布':'草稿'} · v${wf.version} · ${wf.nodes.length} 步`;
+  const steps=(wf.nodes||[]).length;
+  const pill=$('#flowSettingsPill');if(pill)pill.textContent=catalogGeneric(wf)?(isPlatformAdmin()?'通用模板 · 可编辑':'通用模板'):`${wf.status==='published'?'已发布':'草稿'} · v${wf.version} · ${steps} 步`;
   renderFlowHeader();
   if(typeof flowPalette!=='undefined')flowPalette.render();
 }
@@ -192,10 +193,11 @@ function addNode(type,opts={}){
   if(flowReadOnly())return toast(flowReadOnlyReason());
   const at=opts.at?{x:Math.round(opts.at.x/10)*10,y:Math.round(opts.at.y/10)*10}:flowViewport.freeSpot();
   if(type==='preview'){
-    const existing=state.workflow.nodes.find(n=>isPreviewBuildNode(n.id));
+    const existing=(state.workflow.nodes||[]).find(n=>isPreviewBuildNode(n.id));
     if(existing){state.selectedNode=existing.id;renderCanvas();renderProperties();return toast('预览节点已存在，可拖拽连线调整它的位置')}
     flowHistory.record();
     ensurePreviewContract();
+    state.workflow.nodes=state.workflow.nodes||[];
     state.workflow.nodes.push({id:PREVIEW_BUILD_NODE_ID,name:'构建静态站点',type:'agent',agentId:PREVIEW_BUILD_AGENT_ID,executorId:'codebuddy',executionScope:'run',onFailure:'fail',retryStrategy:'targeted_fix',maxAttempts:2,maxReworks:1,position:at,artifactOutputs:[{name:'frontend-preview',path:'dist/index.html',required:true}]});
     state.selectedNode=PREVIEW_BUILD_NODE_ID;
     dirty();renderCanvas();renderProperties();
@@ -207,6 +209,7 @@ function addNode(type,opts={}){
   const agentId=type==='agent'?(opts.agentId||workflowAgents()[0]?.id||''):'';
   const agent=agentId?workflowAgent(agentId):null;
   const node={id:uid(type),name:firstSOP?.name||(opts.agentId&&agent?.name)||labels[type]||'新节点',type,agentId,sopWorkflowId:firstSOP?.id||'',scriptLanguage:type==='script'?'shell':'',script:type==='script'?"printf 'passed\\n'":'',executionScope:'run',artifactOutputs:firstSOP?sopDeclaredArtifacts(firstSOP):[],rejectTo:'',onFailure:'fail',retryStrategy:'targeted_fix',carryOver:['failed_checks','last_error','upstream_artifacts'],maxAttempts:1,maxReworks:3,position:at};
+  state.workflow.nodes=state.workflow.nodes||[];
   state.workflow.nodes.push(node);state.selectedNode=node.id;
   dirty();renderCanvas();renderProperties();
 }
@@ -330,14 +333,14 @@ function renderCanvas(){
   if(empty)empty.hidden=(wf.nodes||[]).length>0;
   spreadCrowdedNodes(wf);
   const ro=flowReadOnly();
-  nodes.innerHTML=wf.nodes.map(n=>flowNodeHTML(n,state.activeRun,ro)).join('');
+  nodes.innerHTML=(wf.nodes||[]).map(n=>flowNodeHTML(n,state.activeRun,ro)).join('');
   nodes.querySelectorAll('.flow-node').forEach(bindFlowNode);
   bindNodeRename(nodes.querySelector('.fd-rename'));
   renderEdges();
   flowViewport.afterRender();
 }
 function bindFlowNode(el){
-  const n=state.workflow.nodes.find(x=>x.id===el.dataset.id);if(!n)return;
+  const n=(state.workflow?.nodes||[]).find(x=>x.id===el.dataset.id);if(!n)return;
   el.addEventListener('pointerdown',e=>{
     if(e.button!==0||e.target.closest('.fd-port,.fd-more,input'))return;
     e.stopPropagation();closeNodeMenu();
@@ -403,13 +406,13 @@ function statusText(s){return ({pending:'待执行',running:'运行中',succeede
 function canvasPoint(e){return flowViewport.toWorld(e.clientX,e.clientY)}
 function flowReaches(from,to){
   const seen=new Set([from]),queue=[from];
-  while(queue.length){const cur=queue.shift();if(cur===to)return true;for(const e of state.workflow.edges)if(e.source===cur&&!seen.has(e.target)){seen.add(e.target);queue.push(e.target)}}
+  while(queue.length){const cur=queue.shift();if(cur===to)return true;for(const e of state.workflow.edges||[])if(e.source===cur&&!seen.has(e.target)){seen.add(e.target);queue.push(e.target)}}
   return false;
 }
 function flowConnectCheck(src,tgt,outlet){
   if(!tgt||tgt.id===src.id)return {ok:false,why:outlet==='reject'?'不能打回到自己':'不能连到自己'};
   if(outlet==='reject')return isPreviewBuildNode(src.id)?{ok:false,why:'预览构建节点没有失败出口'}:{ok:true};
-  if(state.workflow.edges.some(e=>e.source===src.id&&e.target===tgt.id))return {ok:false,why:'依赖已经存在'};
+  if((state.workflow.edges||[]).some(e=>e.source===src.id&&e.target===tgt.id))return {ok:false,why:'依赖已经存在'};
   if(flowReaches(tgt.id,src.id))return {ok:false,why:'会形成循环依赖；返工请用「失败打回」'};
   return {ok:true};
 }
@@ -428,7 +431,7 @@ function startFlowConnect(e,src,outlet){
     const hit=document.elementFromPoint(ev.clientX,ev.clientY)?.closest('#nodes .flow-node');
     clearMarks();hover=null;
     if(hit&&hit.dataset.id!==src.id){
-      hover=state.workflow.nodes.find(x=>x.id===hit.dataset.id)||null;
+      hover=(state.workflow?.nodes||[]).find(x=>x.id===hit.dataset.id)||null;
       if(hover){hit.classList.add(flowConnectCheck(src,hover,outlet).ok?'drop-ok':'drop-bad');state.connectCursor=flowPortPoint(hover,'in')}
     }
     scheduleFlowEdges();
@@ -448,7 +451,7 @@ function completeFlowConnect(target){
   const check=flowConnectCheck(src,target,outlet);
   if(!check.ok){toast(check.why);renderCanvas();return false}
   if(outlet!=='reject')return connect(src.id,target.id);
-  const prev=state.workflow.nodes.find(x=>x.id===src.rejectTo);
+  const prev=(state.workflow?.nodes||[]).find(x=>x.id===src.rejectTo);
   if(!setRejectTo(src.id,target.id)){renderCanvas();return false}
   flowToast(prev&&prev.id!==target.id?`「${src.name}」的打回目标已从「${prev.name}」改为「${target.name}」`:`「${src.name}」失败时打回到「${target.name}」`,{undo:true});
   return true;
@@ -460,12 +463,12 @@ function cancelFlowConnect(){
 }
 function connect(source,target){
   if(source===target)return false;
-  if(state.workflow.edges.some(e=>e.source===source&&e.target===target)){toast('依赖已经存在');renderCanvas();return false}
+  if((state.workflow.edges||[]).some(e=>e.source===source&&e.target===target)){toast('依赖已经存在');renderCanvas();return false}
   if(flowReaches(target,source)){toast('不能形成循环依赖；返工请使用「失败打回」');renderCanvas();return false}
   flowHistory.record();
-  state.workflow.edges.push({id:uid('edge'),source,target,when:'success'});
+  state.workflow.edges=[...(state.workflow.edges||[]),{id:uid('edge'),source,target,when:'success'}];
   dirty();renderCanvas();renderProperties();
-  const a=state.workflow.nodes.find(n=>n.id===source),b=state.workflow.nodes.find(n=>n.id===target);
+  const all=(state.workflow?.nodes||[]),a=all.find(n=>n.id===source),b=all.find(n=>n.id===target);
   flowToast(`已连接「${a?.name||source}」→「${b?.name||target}」`,{undo:true});
   return true;
 }
@@ -520,7 +523,7 @@ async function deleteEdgeById(id){
   if(!edge)return;
   if(flowReadOnly())return toast(flowReadOnlyReason());
   flowHistory.record();
-  state.workflow.edges=state.workflow.edges.filter(x=>x.id!==id);
+  state.workflow.edges=(state.workflow.edges||[]).filter(x=>x.id!==id);
   dirty();renderCanvas();renderProperties();flowToast('已删除连线',{undo:true});
 }
 async function deleteRejectEdgeByNodeId(nodeId){
@@ -985,7 +988,7 @@ function flowFold(id,title,sub,body,defaultOpen){
 }
 function renderPreviewBuildProperties(host,n){
   const model=workflowPreviewModel(state.workflow);
-  const spa=state.workflow.preview?.spaFallback!==false;
+  const spa=state.workflow?.preview?.spaFallback!==false;
   host.innerHTML=`${flowDrawerHead(n,'preview','系统步骤 · 前端预览')}
     <div class="fd-db">
       <section class="fd-sec"><div class="fd-sec-h"><span class="fd-sec-t">主配置</span></div><div class="fd-sec-b">
@@ -1003,7 +1006,7 @@ function renderPreviewBuildProperties(host,n){
 }
 function renderProperties(){
   const host=$('#properties');if(!host)return;
-  const n=state.workflow?.nodes.find(node=>node.id===state.selectedNode);
+  const n=(state.workflow?.nodes||[]).find(node=>node.id===state.selectedNode);
   if(!n){setFlowDrawer(false);return}
   const kind=flowNodeKind(n),ro=flowReadOnly();
   const same=host.dataset.node===n.id,scroll=same?host.querySelector('.fd-db')?.scrollTop||0:0;
@@ -1012,7 +1015,7 @@ function renderProperties(){
   if(kind==='preview')renderPreviewBuildProperties(host,n);
   else{
     ensureNodeDefaults(n);
-    const sopChoices=sopWorkflowChoices(state.workflow.id);
+    const sopChoices=sopWorkflowChoices(state.workflow?.id||'');
     const sopSelect=n.type==='sop'?`<div class="fd-field"><label>要跑的 SOP</label><select class="select" data-p="sopWorkflowId"><option value="">选择一条已有流程</option>${sopChoices.map(w=>`<option value="${escapeHTML(w.id)}" ${w.id===n.sopWorkflowId?'selected':''}>${escapeHTML(w.name)}</option>`).join('')}</select><p class="prop-hint">${escapeHTML((sopChoices.find(w=>w.id===n.sopWorkflowId)||{}).description||'这条 SOP 会作为子流程跑完，声明的产物交给下一步。')}</p></div><div class="fd-field"><label>交给下一步的产物</label><p class="prop-hint">子 SOP 成功后，下列文件会出现在本节点，供下一步读取。留空则收下子流程交出的全部产物。</p><div id="artifactContractRows">${artifactRowsHTML(n)}</div><button type="button" class="fd-btn ghost sm" id="addSOPHandoff">${flowPalette.icon('plus',13)}<span>增加下游产物</span></button></div>`:'';
     const scriptLines=(n.script||'').trim()?n.script.trim().split('\n').length:0;
     const scriptCountText=scriptLines?`已编写 ${scriptLines} 行 (${n.scriptLanguage==='python'?'Python':'Shell'})`:'未配置 (点击编写)';
@@ -1022,7 +1025,7 @@ function renderProperties(){
     const main=`<section class="fd-sec"><div class="fd-sec-h"><span class="fd-sec-t">主配置</span></div><div class="fd-sec-b">${n.type==='agent'?agentBindCard(n):''}${sopSelect}${scriptPane}${approvalPane}</div></section>`;
     const gates=n.type==='agent'?flowFold('gates','校验顺序',`${effectiveNodeArtifacts(n,workflowAgent(n.agentId)).length} 产物 · ${roleGates(workflowAgent(n.agentId)).length} 门禁`,nodeGatePane(n),false):'';
     const wantReject=state.flowWantReject??(n.onFailure==='reject');
-    const targets=state.workflow.nodes.filter(x=>x.id!==n.id).map(x=>`<option value="${escapeHTML(x.id)}" ${x.id===n.rejectTo?'selected':''}>${escapeHTML(x.name)}</option>`).join('');
+    const targets=(state.workflow?.nodes||[]).filter(x=>x.id!==n.id).map(x=>`<option value="${escapeHTML(x.id)}" ${x.id===n.rejectTo?'selected':''}>${escapeHTML(x.name)}</option>`).join('');
     const fail=`<section class="fd-sec"><div class="fd-sec-h"><span class="fd-sec-t">失败后</span></div><div class="fd-sec-b"><div class="fd-seg fd-seg-full" role="radiogroup" aria-label="失败后"><button type="button" role="radio" data-fail="fail" class="${wantReject?'':'active'}" aria-checked="${!wantReject}">${flowPalette.icon('stop',13)}<span>停下来</span></button><button type="button" role="radio" data-fail="reject" class="${wantReject?'active':''}" aria-checked="${wantReject}">${flowPalette.icon('rotate',13)}<span>打回重做</span></button></div>${wantReject?`<div class="fd-field"><label>打回到</label><select id="rejectTarget" class="select"><option value="">请选择步骤</option>${targets}</select><p class="prop-hint">重置目标步骤及其下游后重跑。也可以从节点的「失败打回」出口直接拖线。</p></div>`:'<p class="prop-hint">重试用尽后标记失败；运行页可以人工通过该节点继续下游。</p>'}</div></section>`;
     const metric=n.type==='sop'?'<p class="prop-hint">子 SOP 容器不重复计入阶段耗时；请在子流程的实际执行节点上标注统计阶段。</p>':`<div class="fd-field"><label>效能统计阶段</label><select class="select" data-p="metricStage"><option value="" ${!n.metricStage?'selected':''}>未标注（旧流程兼容推断）</option><option value="clarification" ${n.metricStage==='clarification'?'selected':''}>需求澄清</option><option value="development" ${n.metricStage==='development'?'selected':''}>研发</option><option value="testing" ${n.metricStage==='testing'?'selected':''}>测试</option><option value="none" ${n.metricStage==='none'?'selected':''}>不计入阶段耗时</option></select><p class="prop-hint">保存后的新 Run 会冻结此标记；历史 Run 不会被新配置改写。</p></div>`;
     const adv=flowFold('adv','高级','重试 · 返工 · 统计',`<div class="fd-row2"><div class="fd-field"><label>单轮最多试几次</label><input class="input" type="number" min="1" max="9" data-p="maxAttempts" value="${n.maxAttempts||1}"></div><div class="fd-field"><label>最多返工几轮</label><input class="input" type="number" min="1" max="20" data-p="maxReworks" value="${n.maxReworks||3}"></div></div><div class="fd-field"><label>返工策略</label><select class="select" data-p="retryStrategy"><option value="targeted_fix" ${n.retryStrategy!=='full_redo'?'selected':''}>只修失败项</option><option value="full_redo" ${n.retryStrategy==='full_redo'?'selected':''}>整步重做</option></select></div>${n.type==='script'?`<label class="fd-check"><input type="checkbox" data-p="runOnWorkspaceRebuild" ${n.runOnWorkspaceRebuild?'checked':''}><span>工作区重建时先执行（脚本需可重复执行）</span></label>`:''}${metric}`,false);

@@ -947,7 +947,7 @@ assert.deepEqual(approvalItems().map(r => r.id), ['run-afp']);
 state.data.runs[1].executionContext = {responsibleUserId:7};
 assert.equal(runProjectId(state.data.runs[1]), 'platform');
 assert.ok(code.includes('renderApprovals(true);'));
-assert.ok(code.includes('value:approvalItems().length'));
+assert.ok(code.includes('const n=approvalItems().length'));
 `
 	out, err := exec.Command(node, "-e", script).CombinedOutput()
 	if err != nil {

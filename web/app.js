@@ -794,11 +794,19 @@ function preferredWorkflow(){
   const usable=catalogWorkflows(), mine=usable.filter(w=>catalogOwned(w.projectId));
   return mine.find(w=>w.id==='issue-fix-production')||mine[0]||usable.find(w=>w.id==='issue-fix-production')||usable[0]||null;
 }
+// 每次 set 都走 applyOpenWorkflow：没有可见流程时 state.workflow 会变成 null，
+// 而画布、属性面板、编辑器都假设它带 nodes（旧代码只在这里赋值，漏了
+// 其他入口，切项目或删掉最后一条 SOP 后就会报 "can't access property
+// nodes, state.workflow is null"）。
 function syncWorkflowToProject(){
   if(state.workflow&&!catalogGeneric(state.workflow)&&catalogVisible(state.workflow.projectId,state.workflow.shared))return;
-  state.workflow=clone(preferredWorkflow());
+  applyOpenWorkflow(preferredWorkflow());
+}
+function applyOpenWorkflow(wf){
+  state.workflow=clone(wf)||null;
   state.workflowSaved=clone(state.workflow);
   state.workflowDirty=false;
+  if(!state.workflow){state.selectedNode=null;state.connectFrom=null}
   rememberOpenWorkflow();
 }
 function isStaleRun(r){if(r?.status!=='running')return false;const t=new Date(r.updatedAt||r.createdAt||0).getTime();return !t||(Date.now()-t)>4*60*1000}
@@ -926,9 +934,7 @@ async function boot(){
   state.data = Object.assign(state.data, shell);
   const savedProject=urlParams.get('projectId')||localStorage.getItem('agentflow.activeProject');
   state.projectFilter=(state.data.projects||[]).some(p=>p.id===savedProject)?savedProject:defaultProjectId(state.data.projects,state.currentUser?.id);
-  state.workflow = clone(restoreOpenWorkflow());
-  state.workflowSaved = clone(state.workflow);
-  state.workflowDirty = false;
+  applyOpenWorkflow(restoreOpenWorkflow());
   if(state.workflow?.id)localStorage.setItem('agentflow.activeWorkflow',state.workflow.id);
   renderProjectSwitcher(); updateApprovalBadge();
   ensureMCPMarketCatalog().then(()=>{if(activeViewName()==='sops')renderSOPCatalog()});
