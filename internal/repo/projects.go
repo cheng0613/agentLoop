@@ -147,6 +147,31 @@ func (r *ProjectsRepo) SetProjectArchived(id string, at *time.Time, by int64) er
 	})
 }
 
+// EnsureDefaultProject guarantees the built-in default workspace exists so
+// every account lands in a usable project instead of an empty switcher: SOPs
+// and roles need a project, and "个人空间" is where ad-hoc ones live. It only
+// creates a missing row, never touches an existing one (renames and members
+// belong to the platform admin).
+func (r *ProjectsRepo) EnsureDefaultProject() error {
+	id := strings.TrimSpace(domain.DefaultProjectID)
+	if id == "" {
+		return nil
+	}
+	if _, ok := r.Project(id); ok {
+		return nil
+	}
+	project := domain.Project{
+		ID:          id,
+		Key:         "PERSONAL",
+		Name:        domain.DefaultProjectName,
+		Description: "不属于任何业务项目的 SOP 与角色放这里；想单独管理时再新建项目。",
+	}
+	if err := r.PutProject(project); err != nil {
+		return err
+	}
+	return nil
+}
+
 func (r *ProjectsRepo) PutProject(v domain.Project) error {
 	now := time.Now().UTC()
 	if old, ok := r.Project(v.ID); ok {

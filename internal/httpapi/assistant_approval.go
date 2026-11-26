@@ -129,7 +129,7 @@ func assistantGlobalSaveTool(tool string) bool {
 // errAssistantNoProject 说明项目内资源为什么写不进去，以及用户能点什么。
 // 个人对话没有项目范围时，模型硬写只会拿到保存端点的“需要 projectId”，
 // 用户看不出该做什么。
-const errAssistantNoProject = "当前对话没有绑定项目，无法创建或修改角色、SOP、需求等项目内资源：请让用户点顶栏或对话里的项目名称选择项目，选择后直接生效、不用重开对话；需要新项目时先经用户确认创建项目再继续"
+const errAssistantNoProject = "当前对话没有绑定项目，无法创建或修改角色、SOP、需求等项目内资源：请让用户点顶栏或对话里的项目名称选择项目，平时的草稿放内置的「个人空间」就行，选择后直接生效、不用重开对话；需要单独管理时先经用户确认新建项目再继续"
 
 // assistantProjectScopedTool 判断保存类工具是否必须落在某个项目里：
 // 与 injectAssistantDraftProjectID 的分流保持同一份名单。

@@ -42,6 +42,25 @@ const welcomeProjectID = "welcome"
 // the onboarding path works before they create a project of their own.
 func (h *authHandlers) joinWelcomeProject(userID int64) { joinWelcomeProject(h.repo, userID) }
 
+// joinDefaultProject makes the built-in "个人空间" project writable for a new
+// account, so drafting a role or SOP in a chat works before any project is
+// created. Idempotent; a missing default project is simply skipped.
+func (h *authHandlers) joinDefaultProject(userID int64) {
+	project, ok := h.repo.Project(domain.DefaultProjectID)
+	if !ok {
+		return
+	}
+	for _, m := range project.Members {
+		if m.UserID == userID {
+			return
+		}
+	}
+	project.Members = append(project.Members, domain.ProjectMember{UserID: userID, Role: "member"})
+	if err := h.repo.PutProject(project); err != nil {
+		log.Printf("join default project: %v", err)
+	}
+}
+
 func joinWelcomeProject(store *repo.Store, userID int64) {
 	project, ok := store.Project(welcomeProjectID)
 	if !ok {
@@ -96,8 +115,13 @@ func (h *authHandlers) authRegister(c *gin.Context) {
 		return
 	}
 	u, err := h.repo.CreateLocalAccount(input.Login, input.Password, first)
-	if err == nil && !first {
-		h.joinWelcomeProject(u.ID)
+	if err == nil {
+		// Even the first administrator lands in the default project: SOPs and
+		// roles need one, and an empty switcher reads like a broken install.
+		h.joinDefaultProject(u.ID)
+		if !first {
+			h.joinWelcomeProject(u.ID)
+		}
 	}
 	registerMu.Unlock()
 	if errors.Is(err, repo.ErrLoginTaken) {

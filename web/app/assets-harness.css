@@ -162,6 +162,26 @@
 #assetsView .asset-status.is-on i { background: var(--hui-success); box-shadow: 0 0 0 3px color-mix(in srgb, var(--hui-success) 16%, transparent); }
 #assetsView .asset-status.is-from { color: var(--hui-info); }
 #assetsView .asset-status.is-from i { background: var(--hui-info); }
+/* 技能卡片上的「上传文件」：状态与「编辑 ›」之间的次级动作。 */
+#assetsView .asset-card-upload {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: auto;
+  height: 24px;
+  padding: 0 8px;
+  border: 1px solid var(--hui-border);
+  border-radius: 6px;
+  background: var(--hui-surface);
+  color: var(--hui-secondary);
+  font: 400 12px/1 var(--hui-sans);
+  cursor: pointer;
+  transition: border-color .18s var(--hui-ease-flow), color .18s var(--hui-ease-flow);
+}
+#assetsView .asset-card-upload .harness-icon { width: 13px; height: 13px; }
+#assetsView .asset-card-upload:is(:hover, :focus-visible) { border-color: var(--hui-accent); color: var(--hui-accent); outline: 0; }
+#assetsView .asset-card-foot:has(.asset-card-upload) .asset-card-go { margin-left: 4px; }
 #assetsView .asset-card-go { flex: none; display: inline-flex; align-items: center; gap: 2px; color: var(--hui-tertiary); font-size: 12px; transition: color .18s var(--hui-ease-flow), transform .2s var(--hui-ease-flow); }
 #assetsView .asset-card-go .harness-icon { width: 13px; height: 13px; }
 #assetsView .asset-card:hover .asset-card-go { color: var(--hui-accent); transform: translateX(2px); }

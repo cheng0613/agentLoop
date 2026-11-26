@@ -38,9 +38,16 @@ function assetMetaHTML(a){
   meta.push(item(assetRefIconName(),refs?`${refs} 个${assetRefKindLabel()}引用`:'未被引用'));
   return meta.join('');
 }
+// 技能的文件只能在详情页上传，入口以前藏在详情里的「文件」页签后面；
+// 列表卡片上直接给一个「上传文件」，点了就进详情并停在这个页签。
+function assetCardUploadHTML(a){
+  if(state.assetType!=='skills')return '';
+  if(!catalogOwned(a.projectId)||assetSkillSource(a))return '';
+  return `<button type="button" class="asset-card-upload" data-asset-upload="${escapeHTML(a.id)}" title="上传技能文件">${huiIcon('download')}上传文件</button>`;
+}
 function assetCardHTML(a){
   const readonly=!catalogOwned(a.projectId);const go=readonly?'查看':'编辑';
-  return `<article class="asset-card" role="link" tabindex="0" data-asset-id="${escapeHTML(a.id)}" aria-label="${go}${escapeHTML(assetKindLabel())}「${escapeHTML(a.name||a.id)}」"><div class="asset-card-top"><span class="asset-tile">${huiIcon(assetIconName())}</span><div class="asset-card-name"><h3>${escapeHTML(a.name||a.id)}</h3><code class="asset-mono">${escapeHTML(a.id)}</code></div></div><p class="asset-card-desc">${escapeHTML(a.description||'暂无说明')}</p><div class="asset-meta">${assetMetaHTML(a)}</div><div class="asset-card-foot">${assetStatusHTML(a)}<span class="asset-card-go">${go}${huiIcon('chevron-right')}</span></div></article>`;
+  return `<article class="asset-card" role="link" tabindex="0" data-asset-id="${escapeHTML(a.id)}" aria-label="${go}${escapeHTML(assetKindLabel())}「${escapeHTML(a.name||a.id)}」"><div class="asset-card-top"><span class="asset-tile">${huiIcon(assetIconName())}</span><div class="asset-card-name"><h3>${escapeHTML(a.name||a.id)}</h3><code class="asset-mono">${escapeHTML(a.id)}</code></div></div><p class="asset-card-desc">${escapeHTML(a.description||'暂无说明')}</p><div class="asset-meta">${assetMetaHTML(a)}</div><div class="asset-card-foot">${assetStatusHTML(a)}${assetCardUploadHTML(a)}<span class="asset-card-go">${go}${huiIcon('chevron-right')}</span></div></article>`;
 }
 function assetGridEmptyHTML(){
   const kind=assetKindLabel(),copy=assetPageCopy();
@@ -55,6 +62,9 @@ function renderAssetGrid(){
   const count=$('#assetCount');if(count)count.innerHTML=`${scope==='shared'?'共享':'本项目'}${escapeHTML(assetKindLabel())}<b>${items.length}</b>`;
   list.innerHTML=items.map(assetCardHTML).join('')||assetGridEmptyHTML();
   list.querySelector('[data-empty-new]')?.addEventListener('click',()=>openAssetDetail('__new__'));
+  list.querySelectorAll('[data-asset-upload]').forEach(btn=>{
+    btn.onclick=e=>{e.stopPropagation();openAssetUpload(btn.getAttribute('data-asset-upload'))};
+  });
   list.querySelectorAll('[data-asset-id]').forEach(card=>{
     card.onclick=()=>openAssetDetail(card.dataset.assetId);
     card.onkeydown=e=>{if(e.key==='Enter'&&e.target===card){e.preventDefault();openAssetDetail(card.dataset.assetId)}};
@@ -215,6 +225,14 @@ async function createConversationSandbox(projectId){
   switchView('sandboxes');
   openAssetDetail('__new__',{driver:'docker'});
 }
+// 打开技能详情并直接停在可上传的状态：文件页签 + 焦点在「选择文件夹」。
+function openAssetUpload(id){
+  if(!id)return;
+  if(state.selectedAsset!==id)openAssetDetail(id);
+  state.assetTab='files';
+  renderAssets();
+  requestAnimationFrame(()=>$('#skillFolderBtn')?.focus({preventScroll:true}));
+}
 function openAssetDetail(id,defaults={}){
   if(!id||state.selectedAsset===id)return;
   const type=state.assetType;
@@ -315,9 +333,11 @@ function assetMainPanesHTML(a,{creating,readonly}){
     return pane('files',`<div class="skill-upload-block">
     ${src?`<div class="asset-source-note">${huiIcon('lock')}<span>文件来自 SkillHub v${escapeHTML(src.version)}，只读；如需新版本请点更新。</span></div>`:''}
     <div class="skill-upload-actions"${locked?' hidden':''}>
-      <input type="file" id="skillFolderPick" webkitdirectory multiple style="display:none">
-      <input type="file" id="skillZipPick" accept=".zip,application/zip,application/x-zip-compressed" style="display:none">
-      <input type="file" id="skillMdPick" accept=".md,.markdown,text/markdown" style="display:none">
+      <!-- data-native：这三个 input 只由上面的按钮唤起，Harness 的 hui-upload 不要接管
+           （它不会接管 hidden input，但显式标注后即使样式失效也不会长出第二个按钮）。 -->
+      <input type="file" id="skillFolderPick" webkitdirectory multiple hidden data-native aria-label="选择技能文件夹">
+      <input type="file" id="skillZipPick" accept=".zip,application/zip,application/x-zip-compressed" hidden data-native aria-label="上传技能 zip 压缩包">
+      <input type="file" id="skillMdPick" accept=".md,.markdown,text/markdown" hidden data-native aria-label="上传 SKILL.md">
       <button type="button" class="button skill-upload-btn" id="skillFolderBtn">${huiIcon('folder')}选择文件夹</button>
       <button type="button" class="button skill-upload-btn" id="skillZipBtn">${huiIcon('download')}上传 .zip 压缩包</button>
       <button type="button" class="button skill-upload-btn skill-upload-btn-overwrite" id="skillMdBtn">${huiIcon('doc')}上传 SKILL.md</button>

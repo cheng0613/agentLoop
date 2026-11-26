@@ -6,6 +6,15 @@ import (
 	"time"
 )
 
+// DefaultProjectID is the built-in project every account starts in. SOPs and
+// roles need a project, and ad-hoc ones (drafted in a chat, tried once) should
+// not force the user to invent a project first. The project is seeded on
+// startup (repo.EnsureDefaultProject) and is an ordinary project beyond that.
+const (
+	DefaultProjectID   = "personal"
+	DefaultProjectName = "个人空间"
+)
+
 type Project struct {
 	BusinessDomainID string `json:"businessDomainId,omitempty"`
 	ID               string `json:"id"`
