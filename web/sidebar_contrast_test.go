@@ -38,13 +38,13 @@ func TestPlatformSidebarTextContrast(t *testing.T) {
 		property string
 		want     string
 	}{
-		{".platform-sidebar", "--muted", "#3f3f46"},
-		{".platform-sidebar", "--muted-2", "#52525b"},
-		{".platform-sidebar", "--blue-soft", "#e8e8ea"},
-		{".platform-sidebar", "--text", "#18181b"},
-		{`html[data-theme="dark"] .platform-sidebar`, "--muted", "#d4d4d8"},
-		{`html[data-theme="dark"] .platform-sidebar`, "--muted-2", "#c4c4cc"},
-		{`html[data-theme="dark"] .platform-sidebar`, "--blue-soft", "#26262c"},
+		{".platform-sidebar", "--muted", "#5b607a"},
+		{".platform-sidebar", "--muted-2", "#6f7590"},
+		{".platform-sidebar", "--blue-soft", "#e7f0fe"},
+		{".platform-sidebar", "--text", "#22233d"},
+		{`html[data-theme="dark"] .platform-sidebar`, "--muted", "#a6acc6"},
+		{`html[data-theme="dark"] .platform-sidebar`, "--muted-2", "#bcc1d6"},
+		{`html[data-theme="dark"] .platform-sidebar`, "--blue-soft", "#1a2740"},
 		{".management-navigation > p", "color", "var(--muted-2)"},
 		{".platform-sidebar .nav", "color", "var(--muted)"},
 		{"html[data-theme] .platform-sidebar .nav.active", "background", "var(--blue-soft)"},

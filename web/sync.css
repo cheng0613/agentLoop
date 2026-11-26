@@ -2,7 +2,7 @@
 .sync-panel{max-width:1560px;margin:0 auto 12px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 16px;box-shadow:var(--shadow-sm)}
 .sync-panel-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
 .sync-panel-title{display:flex;align-items:center;gap:8px;font-size:13px}
-.sync-panel-title>span{font-size:16px;color:var(--blue)}
+.sync-panel-title>span{font-size:16px;color:var(--accent-text)}
 .sync-panel-title b{font-size:13px;color:var(--text)}
 .sync-panel-title small{color:var(--muted-2);font-size:11px}
 .sync-panel-title .sync-badge{margin-left:8px;font-size:11px}
@@ -14,7 +14,7 @@
 .sync-panel-summary .sync-stat{display:flex;align-items:center;gap:4px}
 .sync-panel-summary .sync-stat b{color:var(--text);font-size:12px}
 .sync-panel-summary .sync-stat.success b{color:var(--green-fg)}
-.sync-panel-summary .sync-stat.live b{color:var(--blue)}
+.sync-panel-summary .sync-stat.live b{color:var(--accent-text)}
 .sync-panel-summary .sync-stat.danger b{color:var(--red-fg)}
 .sync-panel-config{margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
 .sync-repo-list{margin:0 0 12px;padding:8px 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg-soft)}
@@ -22,7 +22,7 @@
 .sync-repo-item{display:flex;align-items:center;gap:8px;padding:4px 0;font-size:12px}
 .sync-repo-item b{color:var(--text)}
 .sync-repo-item code{font-size:11px;color:var(--muted-2)}
-.sync-repo-item em{font-size:11px;color:var(--blue);font-style:normal}
+.sync-repo-item em{font-size:11px;color:var(--accent-text);font-style:normal}
 .sync-config-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px 16px;margin-bottom:12px}
 .sync-config-grid label{display:block;font-size:11px;color:var(--muted);font-weight:600;margin-bottom:4px}
 .sync-config-grid input{width:100%;border:1px solid var(--line-strong);border-radius:6px;padding:8px;font-size:12px;background:var(--bg-soft);color:var(--text)}
@@ -35,7 +35,7 @@
 .sync-log-item{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--line);font-size:11px}
 .sync-log-item:last-child{border-bottom:none}
 .sync-log-direction{width:42px;font-size:11px;font-weight:600;text-transform:uppercase;padding:2px 8px;border-radius:4px;text-align:center;flex-shrink:0}
-.sync-log-direction.pull{background:var(--blue-soft);color:var(--blue)}
+.sync-log-direction.pull{background:var(--blue-soft);color:var(--accent-text)}
 .sync-log-direction.push{background:color-mix(in srgb,var(--amber) 16%,transparent);color:var(--amber-fg)}
 .sync-log-source{width:60px;font-size:11px;color:var(--muted-2);flex-shrink:0}
 .sync-log-message{flex:1;color:var(--text);font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -48,10 +48,10 @@
 #openSyncModal{display:inline-flex;align-items:center;gap:8px}
 #openSyncModal .sync-badge{margin:0;text-transform:none;letter-spacing:0}
 #newScheduleJob{display:inline-flex;align-items:center;gap:8px}
-.schedule-job-count{min-width:18px;height:18px;display:inline-grid;place-items:center;padding:0 4px;border-radius:999px;background:var(--blue-soft);color:var(--blue);font-size:11px;font-weight:600}
+.schedule-job-count{min-width:18px;height:18px;display:inline-grid;place-items:center;padding:0 4px;border-radius:999px;background:var(--blue-soft);color:var(--accent-text);font-size:11px;font-weight:600}
 .schedule-job-count.is-running{background:var(--blue);color: var(--on-accent);animation:pulse 1.2s ease-in-out infinite}
-.schedule-job-item.is-running .schedule-job-row{border-color:var(--blue);box-shadow:0 0 0 1px color-mix(in srgb,var(--blue) 35%,transparent)}
-.schedule-job-main small.schedule-run-live{color:var(--blue);white-space:normal}
+.schedule-job-item.is-running .schedule-job-row{border-color:var(--accent-text);box-shadow:0 0 0 1px color-mix(in srgb,var(--blue) 35%,transparent)}
+.schedule-job-main small.schedule-run-live{color:var(--accent-text);white-space:normal}
 .kanban-trigger{margin-top:12px;width:100%;min-height:30px;font-size:11px}
 .modal-card.schedule-modal-card{width:min(760px,94vw);max-height:88vh;overflow:hidden;padding:24px;display:flex;flex-direction:column}
 .schedule-modal-card>h2{margin:2px 0 4px;flex-shrink:0}
@@ -88,7 +88,7 @@
 .schedule-form-actions{display:flex;gap:12px;align-items:center;flex-wrap:wrap;flex-shrink:0;position:sticky;bottom:0;z-index:2;margin:16px -16px 0;padding:16px 16px 16px;border-top:1px solid var(--line);background:var(--panel);border-radius:0 0 8px 8px}
 .schedule-kind-tag{display:inline-flex;align-items:center;height:16px;padding:0 8px;border-radius:999px;font-size:11px;font-weight:600;letter-spacing:.02em}
 .schedule-kind-tag.is-dispatch{background:color-mix(in srgb,var(--green) 14%,transparent);color:var(--green-fg)}
-.schedule-kind-tag.is-assistant{background:var(--blue-soft);color:var(--blue)}
+.schedule-kind-tag.is-assistant{background:var(--blue-soft);color:var(--accent-text)}
 .schedule-model-field{position:relative;width:100%;min-height:38px;padding:0;border:1px solid var(--line-strong);border-radius:10px;background:var(--v3-surface,var(--bg-soft));box-sizing:border-box}
 .schedule-model-field .ai-model-toggle{display:flex;width:100%;max-width:none;height:38px;padding:0 12px;justify-content:flex-start}
 .schedule-model-field .ai-model-toggle [data-model-label]{flex:1;text-align:left}

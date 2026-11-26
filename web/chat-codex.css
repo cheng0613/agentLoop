@@ -52,7 +52,7 @@
 .collab-image-thumb.is-broken img{display:none}
 .collab-file-card{display:inline-flex;align-items:center;gap:12px;max-width:280px;padding:8px 12px 8px 8px;border:1px solid var(--line);border-radius:12px;background:var(--panel);color:var(--text);text-decoration:none}
 .collab-file-card:hover{background:var(--bg)}
-.collab-file-icon{display:grid;place-items:center;width:32px;height:32px;border-radius:8px;background:var(--blue-soft);color:var(--blue);flex:none}
+.collab-file-icon{display:grid;place-items:center;width:32px;height:32px;border-radius:8px;background:var(--blue-soft);color:var(--accent-text);flex:none}
 .collab-file-icon svg{width:16px;height:16px}
 .collab-file-copy{display:flex;flex-direction:column;min-width:0}
 .collab-file-copy b{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -72,8 +72,8 @@
 #collaborationView .collab-attach-tile:hover .collab-attach-remove,#collaborationView .collab-attach-remove:focus-visible{opacity:1}
 #collaborationView .collab-attach-remove svg{width:11px;height:11px;stroke-width:2.4}
 @media(hover:none){#collaborationView .collab-attach-remove{opacity:1}}
-#collaborationView .ai-compose-box.is-dragging{border-style:dashed;border-color:var(--blue);background:color-mix(in srgb,var(--blue) 4%,var(--panel))}
-#collaborationView .ai-compose-box.is-dragging::after{content:'松开即可上传图片或文件';position:absolute;inset:0;display:grid;place-items:center;border-radius:inherit;background:color-mix(in srgb,var(--panel) 82%,transparent);color:var(--blue);font-size:13px;font-weight:600;pointer-events:none;z-index:5}
+#collaborationView .ai-compose-box.is-dragging{border-style:dashed;border-color:var(--accent-text);background:color-mix(in srgb,var(--blue) 4%,var(--panel))}
+#collaborationView .ai-compose-box.is-dragging::after{content:'松开即可上传图片或文件';position:absolute;inset:0;display:grid;place-items:center;border-radius:inherit;background:color-mix(in srgb,var(--panel) 82%,transparent);color:var(--accent-text);font-size:13px;font-weight:600;pointer-events:none;z-index:5}
 @keyframes cc-spin{to{transform:rotate(360deg)}}
 
 /* ---------- Draft / action cards ---------- */
@@ -103,14 +103,14 @@
 .collab-overview-item:focus-visible,.collab-overview-run:focus-visible{outline:2px solid var(--blue);outline-offset:-2px}
 .collab-overview-icon{display:grid;place-items:center;width:28px;height:28px;border-radius:8px;background:var(--bg);color:var(--muted)}
 .collab-overview-icon svg{width:15px;height:15px}
-.collab-overview-icon.kind-issue{color:var(--blue);background:var(--blue-soft)}
+.collab-overview-icon.kind-issue{color:var(--accent-text);background:var(--blue-soft)}
 .collab-overview-icon.kind-sop{color:var(--purple);background:color-mix(in srgb,var(--purple) 12%,transparent)}
 .collab-overview-icon.kind-agent{color:#0f9b6c;background:color-mix(in srgb,var(--green) 14%,transparent)}
 .collab-overview-copy{display:flex;flex-direction:column;gap:2px;min-width:0}
 .collab-overview-copy b{font-size:13px;font-weight:600;line-height:1.45;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .collab-overview-copy small{font-size:11px;line-height:1.4;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .collab-overview-pill{padding:2px 8px;border-radius:999px;background:var(--cc-soft-2,var(--hover));color:var(--muted);font-size:11px;white-space:nowrap}
-.collab-overview-pill.status-in_progress,.collab-overview-pill.status-in_review{background:var(--blue-soft);color:var(--blue)}
+.collab-overview-pill.status-in_progress,.collab-overview-pill.status-in_review{background:var(--blue-soft);color:var(--accent-text)}
 .collab-overview-pill.status-done{background:color-mix(in srgb,var(--green) 14%,transparent);color:#0f9b6c}
 .collab-overview-pill.status-blocked{background:color-mix(in srgb,var(--red) 12%,transparent);color:var(--red-fg)}
 .collab-overview-pill[hidden]{display:none}
@@ -316,5 +316,5 @@ body.chat-next-active .chat-next-host{display:flex;flex:1;flex-direction:column;
 .collab-dock-body .collab-artifact-card:hover{background:var(--hover);border-color:transparent}
 .collab-dock-body .collab-artifact-icon{width:28px;height:28px;border-radius:8px;background:color-mix(in srgb,var(--text) 5%,transparent);color:var(--muted)}
 .collab-dock-body .collab-artifact-icon.kind-image{color:#0f9b6c;background:color-mix(in srgb,var(--green) 12%,transparent)}
-.collab-dock-body .collab-artifact-icon.kind-globe{color:var(--blue);background:var(--blue-soft)}
+.collab-dock-body .collab-artifact-icon.kind-globe{color:var(--accent-text);background:var(--blue-soft)}
 .collab-overview-icon{background:transparent}

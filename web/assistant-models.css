@@ -35,6 +35,6 @@
 .ai-model-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ai-model-credits{flex-shrink:0;color:var(--muted-2);font-size:11px;font-variant-numeric:tabular-nums;font-weight:500}
 .ai-model-credits:empty{display:none!important}
-.ai-model-option.is-active{background:var(--blue-soft);color:var(--blue)}
+.ai-model-option.is-active{background:var(--blue-soft);color:var(--accent-text)}
 .ai-model-option:hover{background:var(--hover)}
 .ai-mode-option .ai-model-name{font-weight:600}

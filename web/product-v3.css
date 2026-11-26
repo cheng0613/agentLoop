@@ -1,10 +1,17 @@
 /* AgentFlow Product UI v3 — light-first and task-focused. */
-:root,html[data-theme="light"]{
---v3-bg:#f5f6f8;--v3-surface:#fff;--v3-soft:#f8f9fb;--v3-ink:#16181d;--v3-ink-2:#4e5563;--v3-ink-3:#8a92a3;--v3-line:#e7e9ee;--v3-line-2:#d9dde5;--v3-accent:#18181b;--v3-accent-soft:#f0f0f1;--v3-accent-ink:#3f3f46;--v3-positive:#158f67;--v3-positive-soft:#e8f7f1;--v3-warning:#b76e00;--v3-warning-soft:#fff5df;--v3-danger:var(--red);--v3-danger-soft:#fff0f1;--v3-info:#2475c7;--v3-info-soft:#eaf3ff;--v3-shadow:0 10px 30px rgba(16,24,40,.08);--v3-radius:14px;
---border:var(--v3-line);--border-strong:var(--v3-line-2);--primary:var(--blue);--success:var(--v3-positive);--warning:var(--v3-warning);--danger:var(--v3-danger)}
-html[data-theme="dark"]{
---v3-bg:#101116;--v3-surface:#17191f;--v3-soft:#1d2028;--v3-ink:#f2f3f7;--v3-ink-2:#b4bac7;--v3-ink-3:#8a92a3;--v3-line:#292d36;--v3-line-2:#363b47;--v3-accent:#ededf0;--v3-accent-soft:#262629;--v3-accent-ink:#d4d4d8;--v3-positive:#52c99b;--v3-positive-soft:#18352b;--v3-warning:#efb957;--v3-warning-soft:#382e1b;--v3-danger:#f17b87;--v3-danger-soft:#3a2227;--v3-info:#6aacec;--v3-info-soft:#1e3147;--v3-shadow:0 14px 36px rgba(0,0,0,.3);
---border:var(--v3-line);--border-strong:var(--v3-line-2);--primary:var(--blue);--success:var(--v3-positive);--warning:var(--v3-warning);--danger:var(--v3-danger)}
+/* 调色板统一指向 frame.css 的核心令牌：换色只改那里，这层不再自带色值。 */
+:root,html[data-theme="light"],html[data-theme="dark"]{
+--v3-bg:var(--bg);--v3-surface:var(--panel);--v3-soft:var(--panel-2);
+--v3-ink:var(--text);--v3-ink-2:var(--muted);--v3-ink-3:var(--muted-2);
+--v3-line:var(--line);--v3-line-2:var(--line-strong);
+--v3-accent:var(--blue);--v3-accent-soft:var(--blue-soft);--v3-accent-ink:var(--accent-text);
+--v3-positive:var(--green-fg);--v3-positive-soft:color-mix(in srgb,var(--green) 14%,transparent);
+--v3-warning:var(--amber-fg);--v3-warning-soft:color-mix(in srgb,var(--amber) 20%,transparent);
+--v3-danger:var(--red-fg);--v3-danger-soft:color-mix(in srgb,var(--red) 14%,transparent);
+--v3-info:var(--cyan-fg);--v3-info-soft:color-mix(in srgb,var(--cyan) 16%,transparent);
+--v3-shadow:var(--shadow);--v3-radius:14px;
+--border:var(--v3-line);--border-strong:var(--v3-line-2);--primary:var(--blue);
+--success:var(--v3-positive);--warning:var(--v3-warning);--danger:var(--v3-danger)}
 *{scrollbar-color:var(--v3-line-2) transparent}body{background:var(--v3-bg);color:var(--v3-ink);font-family:Inter,ui-sans-serif,-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;letter-spacing:-.01em}button,input,select,textarea{font:inherit}button{letter-spacing:-.01em}
 
 /* Application frame */
