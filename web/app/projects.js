@@ -522,11 +522,51 @@ function projectAdminAfterSave(projectId,creating){
   if(activeViewName()==='projects')history.replaceState(history.state,'',projectAdminHash(projectId,'repos'));
 }
 function projectDefaultSOPField(project){
-  const current=String(project.workflowId||(!project.id?'generic-backend-delivery':'')).trim();
-  const choices=(state.data.workflows||[]).filter(w=>w.generic||!w.projectId||w.projectId===project.id||w.shared);
+  const all=state.data.workflows||[];
+  // 新项目的草稿预置了 generic-backend-delivery，但部署里未必有这个通用模板。
+  // 预设值不存在时按「未选」处理，否则下拉会显示「已失效」且默认选中它。
+  const exists=id=>!!id&&all.some(w=>w.id===id);
+  let current=String(project.workflowId||'').trim();
+  if(!project.id&&!exists(current))current='';
+  // 候选列全部可读的 SOP，而不只是通用模板与本项目。
+  // 新建项目时本项目还没有 SOP，只列本项目等于空列表，用户会被卡在第一步；
+  // 属于别的项目的 SOP 在保存时会复制一份到新项目里（见 adoptProjectSOP）。
+  const projectName=id=>(state.data.projects||[]).find(p=>p.id===id)?.name||id;
+  const rank=w=>{
+    if(w.generic)return 0;
+    if(!w.projectId)return 1;
+    if(w.projectId===project.id)return 2;
+    return 3;
+  };
+  const choices=all.slice().sort((a,b)=>rank(a)-rank(b)||String(a.name||'').localeCompare(String(b.name||''),'zh'));
   const missing=current&&!choices.some(w=>w.id===current);
-  const options=choices.map(w=>`<option value="${escapeHTML(w.id)}" ${w.id===current?'selected':''}>${w.generic?'通用 · ':''}${escapeHTML(w.name)}</option>`).join('');
+  const label=w=>{
+    if(w.generic)return `通用 · ${w.name||w.id}`;
+    const owner=String(w.projectId||'').trim();
+    if(owner&&owner!==project.id)return `${w.name||w.id}（来自 ${projectName(owner)}）`;
+    return w.name||w.id;
+  };
+  const options=choices.map(w=>`<option value="${escapeHTML(w.id)}" ${w.id===current?'selected':''}>${escapeHTML(label(w))}</option>`).join('');
   return `<select name="workflowId" class="select" required><option value="">请选择默认 SOP</option>${missing?`<option value="${escapeHTML(current)}" selected disabled>已失效：${escapeHTML(current)}（请重新选择）</option>`:''}${options}</select>`;
+}
+
+// 选中的 SOP 属于别的项目时，复制一份到目标项目再用。
+// 直接引用会让两个项目共用同一条流程定义，改一边另一边跟着变。
+async function adoptProjectSOP(workflowId, projectId){
+  const source=(state.data.workflows||[]).find(w=>w.id===workflowId);
+  if(!source||!projectId)return workflowId;
+  if(source.generic)return workflowId;
+  const owner=String(source.projectId||'').trim();
+  if(!owner||owner===projectId)return workflowId;
+  const cloneId=`${source.id}-${projectId}`.slice(0,60);
+  const existing=(state.data.workflows||[]).find(w=>w.id===cloneId);
+  if(existing&&String(existing.projectId||'')===projectId)return cloneId;
+  const ownerName=(state.currentUser?.chineseName||state.currentUser?.loginName||'平台').trim();
+  const created=await api(`/api/workflows/${encodeURIComponent(source.id)}/clone`,{
+    method:'POST',
+    body:JSON.stringify({id:cloneId,name:source.name||source.id,owner:ownerName,projectId}),
+  });
+  return created?.id||cloneId;
 }
 function applyProjectDefaultSOP(project,workflowId){
   project.workflowId=workflowId;
@@ -579,6 +619,21 @@ async function saveProjectAdmin(e){
   try{
     const result=await api('/api/projects',{method:creating?'POST':'PUT',body:JSON.stringify(value)});
     const savedProjectId=storeSavedProject(result,value).id||value.id;
+    // 选了别的项目的 SOP：复制一份给本项目，再把项目指到副本上。
+    let adopted=value.workflowId;
+    try{
+      adopted=await adoptProjectSOP(value.workflowId,savedProjectId);
+    }catch(err){
+      toast(err.message,'err');
+    }
+    if(adopted&&adopted!==value.workflowId){
+      try{
+        const moved=await api('/api/projects',{method:'PUT',body:JSON.stringify({...result,workflowId:adopted})});
+        storeSavedProject(moved,{...value,workflowId:adopted});
+      }catch(err){
+        toast(err.message,'err');
+      }
+    }
     if(!state.projectFilter){state.projectFilter=savedProjectId;localStorage.setItem('agentflow.activeProject',savedProjectId)}
     projectAdminAfterSave(savedProjectId,creating);
     renderAll();

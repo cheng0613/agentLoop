@@ -94,6 +94,17 @@ async function projectWizardCreate(){
   },'创建失败，可修改项目名称后重试：');
   if(!stored||projectWizard!==w)return false;
   w.projectId=stored.id||value.id;
+  // 选了别的项目的 SOP：复制一份给这个新项目，再把项目指到副本上。
+  // 直接共用同一条流程定义会让两个项目互相影响。
+  try{
+    const adopted=await adoptProjectSOP(value.workflowId,w.projectId);
+    if(adopted&&adopted!==value.workflowId){
+      const moved=await api('/api/projects',{method:'PUT',body:JSON.stringify({...stored,workflowId:adopted})});
+      storeSavedProject(moved,{...value,workflowId:adopted});
+    }
+  }catch(err){
+    toast(err.message,'err');
+  }
   if(!state.projectFilter){state.projectFilter=w.projectId;localStorage.setItem('agentflow.activeProject',w.projectId)}
   projectWizardMark('basic',true);
   renderAll();
