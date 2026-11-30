@@ -4229,6 +4229,10 @@ html[data-theme="dark"] #runnersView .runner-runtime-icon:is(.codex,.claude-code
   border-color: color-mix(in srgb, var(--blue) 45%, var(--line));
   color: var(--accent-text, var(--blue-dim));
 }
+@keyframes pbPulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: .25; }
+}
 .room-run-status[data-tone="live"]::before {
   content: "";
   display: inline-block;
@@ -4239,6 +4243,9 @@ html[data-theme="dark"] #runnersView .runner-runtime-icon:is(.codex,.claude-code
   background: currentColor;
   animation: pbPulse 1.4s ease-in-out infinite;
   vertical-align: 1px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .room-run-status[data-tone="live"]::before { animation: none; }
 }
 .room-run-status[data-tone="succeeded"] {
   border-color: color-mix(in srgb, #34d399 45%, var(--line));

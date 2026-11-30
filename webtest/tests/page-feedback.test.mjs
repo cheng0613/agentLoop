@@ -1,6 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { loadApp, settle } from '../lib/load-app.mjs';
+import fs from 'node:fs';
+import path from 'node:path';
+import vm from 'node:vm';
+import { loadApp, settle, WEB_ROOT } from '../lib/load-app.mjs';
 
 test('page feedback widget covers helpers, image attachments, element picking, submission, and drag-to-hide', async (t) => {
   let feedbackStatus = 201;
@@ -21,21 +24,21 @@ test('page feedback widget covers helpers, image attachments, element picking, s
   });
   t.after(app.close);
   const { window, document } = app;
-  const api = window.AgentFlowPageFeedback;
-  const T = api._test;
+  let api = window.AgentFlowPageFeedback;
+  const T = () => api._test;
 
-  assert.equal(T.deriveTitle('\n  首行标题 \n次行'), '首行标题');
-  assert.equal(T.deriveTitle('   '), '');
+  assert.equal(T().deriveTitle('\n  首行标题 \n次行'), '首行标题');
+  assert.equal(T().deriveTitle('   '), '');
   assert.equal(
-    T.sanitizeURL('https://u:p@flow.test/p?q=1&access_token=x&api-key=y#/runs?code=1&v=2'),
+    T().sanitizeURL('https://u:p@flow.test/p?q=1&access_token=x&api-key=y#/runs?code=1&v=2'),
     'https://flow.test/p?q=1#/runs?v=2',
   );
-  assert.equal(T.sanitizeURL('javascript:alert(1)'), '');
-  assert.equal(T.sanitizeRoute('#/runs?sessionId=1&tab=log'), '#/runs?tab=log');
-  assert.equal(T.imageProblem({ name: 'a.svg', type: 'image/svg+xml', size: 10 }, 0), '仅支持 PNG / JPEG / GIF / WebP 图片');
-  assert.equal(T.imageProblem({ name: 'big.png', type: 'image/png', size: 6 * 1024 * 1024 }, 0), 'big.png 超过 5MB');
-  assert.equal(T.imageProblem({ name: 'a.png', type: 'image/png', size: 10 }, 5), '最多 5 张图片');
-  assert.equal(T.imageProblem({ name: 'a.webp', type: 'image/webp', size: 10 }, 2), '');
+  assert.equal(T().sanitizeURL('javascript:alert(1)'), '');
+  assert.equal(T().sanitizeRoute('#/runs?sessionId=1&tab=log'), '#/runs?tab=log');
+  assert.equal(T().imageProblem({ name: 'a.svg', type: 'image/svg+xml', size: 10 }, 0), '仅支持 PNG / JPEG / GIF / WebP 图片');
+  assert.equal(T().imageProblem({ name: 'big.png', type: 'image/png', size: 6 * 1024 * 1024 }, 0), 'big.png 超过 5MB');
+  assert.equal(T().imageProblem({ name: 'a.png', type: 'image/png', size: 10 }, 5), '最多 5 张图片');
+  assert.equal(T().imageProblem({ name: 'a.webp', type: 'image/webp', size: 10 }, 2), '');
 
   const hostSection = document.createElement('div');
   hostSection.id = 'fbTestFixture';
@@ -47,23 +50,32 @@ test('page feedback widget covers helpers, image attachments, element picking, s
     <span class="fb-bare-ico"><svg><path d="M0 0h1"></path></svg></span>
   `;
   document.body.appendChild(hostSection);
-  assert.equal(T.cssSelector(hostSection.querySelector('#fbDangerBtn'), document), '#fbDangerBtn');
-  assert.ok(T.cssSelector(hostSection.querySelector('[data-row="2"]'), document).includes('[data-row="2"]'));
-  assert.ok(T.cssSelector(hostSection.querySelectorAll('li')[2], document).includes(':nth-of-type(3)'));
+  assert.equal(T().cssSelector(hostSection.querySelector('#fbDangerBtn'), document), '#fbDangerBtn');
+  assert.ok(T().cssSelector(hostSection.querySelector('[data-row="2"]'), document).includes('[data-row="2"]'));
+  assert.ok(T().cssSelector(hostSection.querySelectorAll('li')[2], document).includes(':nth-of-type(3)'));
 
-  // Guest hides widget, non-guest mounts it
+  // Guest hides widget, non-guest would mount it. 1330476 flipped
+  // FB_ENTRY_ENABLED to false: the widget ships but the corner button never
+  // mounts, so only the eligibility gate is observable from outside.
   app.evaluate(`state.currentUser = { isGuest: true, loginName: 'guest' }`);
   api.sync();
   assert.equal(document.querySelector('.fb-fab'), null);
   app.evaluate(`state.currentUser = { id: 'u-1', loginName: 'alice', isGuest: false }`);
   api.sync();
-  api.sync();
-  const fab = document.querySelector('.fb-fab');
-  assert.ok(fab);
+  assert.equal(document.querySelector('.fb-fab'), null, 'entry is disabled in the product');
 
-  // Open, context toggle, Escape close
-  fab.click();
-  assert.ok(document.querySelector('.fb-panel').classList.contains('open'));
+  // The widget keeps working once the entry is switched back on; reload the
+  // module from a patched copy so the compile-time flag can differ per load
+  // (same approach as web/page_feedback_test.js).
+  const flagged = path.join(WEB_ROOT, '.fb-entry-on-test.js');
+  fs.writeFileSync(flagged, fs.readFileSync(path.join(WEB_ROOT, 'app/page-feedback.js'), 'utf8')
+    .replace('const FB_ENTRY_ENABLED = false;', 'const FB_ENTRY_ENABLED = true;'));
+  t.after(() => fs.rmSync(flagged, { force: true }));
+  const patched = new vm.Script(fs.readFileSync(flagged, 'utf8'), { filename: flagged });
+  patched.runInContext(app.context);
+  const fab = document.querySelector('.fb-fab');
+  assert.ok(fab, 'the patched copy mounts the corner button for a signed-in user');
+  api = window.AgentFlowPageFeedback;
   document.querySelector('.fb-ctx-row').click();
   assert.ok(document.querySelector('.fb-foot').classList.contains('open'));
   window.dispatchEvent(new window.Event('hashchange'));
@@ -94,12 +106,12 @@ test('page feedback widget covers helpers, image attachments, element picking, s
     value: [makeImg('bad.svg', 'image/svg+xml'), makeImg('one.png')],
   });
   fileInput.dispatchEvent(new window.Event('change', { bubbles: true }));
-  assert.equal(T.state().images, 1);
+  assert.equal(T().state().images, 1);
 
   const pasteEvt = new window.Event('paste', { bubbles: true, cancelable: true });
   pasteEvt.clipboardData = { items: [{ kind: 'file', getAsFile: () => makeImg('two.png') }] };
   document.querySelector('.fb-panel').dispatchEvent(pasteEvt);
-  assert.equal(T.state().images, 2);
+  assert.equal(T().state().images, 2);
 
   const composer = document.querySelector('.fb-composer');
   const dragEnter = new window.Event('dragenter', { bubbles: true, cancelable: true });
@@ -114,42 +126,42 @@ test('page feedback widget covers helpers, image attachments, element picking, s
     files: [bigImg, makeImg('three.gif', 'image/gif'), makeImg('four.webp', 'image/webp'), makeImg('five.jpg', 'image/jpeg'), makeImg('six.png')],
   };
   composer.dispatchEvent(dropEvt);
-  assert.equal(T.state().images, 5);
+  assert.equal(T().state().images, 5);
 
   document.querySelector('.fb-atts .fb-thumb button').click();
   await new Promise((r) => setTimeout(r, 220));
-  assert.equal(T.state().images, 4);
+  assert.equal(T().state().images, 4);
 
   // Element picking (normal element, icon button, bare svg, cancel, clear)
   document.querySelector('.fb-pick').click();
-  assert.equal(T.state().picking, true);
+  assert.equal(T().state().picking, true);
   const secondPara = hostSection.querySelectorAll('p')[1];
   secondPara.dispatchEvent(new window.MouseEvent('mousemove', { bubbles: true }));
   secondPara.dispatchEvent(new window.MouseEvent('click', { bubbles: true, clientX: 50, clientY: 60 }));
-  assert.equal(T.state().picking, false);
-  assert.equal(T.state().element.tag, 'p');
+  assert.equal(T().state().picking, false);
+  assert.equal(T().state().element.tag, 'p');
 
   document.querySelector('.fb-repick').click();
   document.body.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
-  assert.equal(T.state().picking, false);
+  assert.equal(T().state().picking, false);
 
   document.querySelector('.fb-repick').click();
   document.querySelector('.fb-pick-cancel').click();
-  assert.equal(T.state().picking, false);
+  assert.equal(T().state().picking, false);
 
   const iconPath = hostSection.querySelector('[data-testid="fb-icon-btn"] path');
   document.querySelector('.fb-repick').click();
   iconPath.dispatchEvent(new window.MouseEvent('mousemove', { bubbles: true }));
   iconPath.dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
-  assert.equal(T.state().element.tag, 'button');
+  assert.equal(T().state().element.tag, 'button');
 
   const barePath = hostSection.querySelector('.fb-bare-ico path');
   document.querySelector('.fb-repick').click();
   barePath.dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
-  assert.equal(T.state().element.tag, 'span');
+  assert.equal(T().state().element.tag, 'span');
 
   document.querySelector('.fb-clear-el').click();
-  assert.equal(T.state().element, null);
+  assert.equal(T().state().element, null);
 
   // Submit: 401 -> 400 -> network error -> 201 success
   feedbackStatus = 401;
@@ -199,7 +211,7 @@ test('page feedback widget covers helpers, image attachments, element picking, s
   firePtr('pointermove', binX + 10, binY);
   firePtr('pointerup', binX + 10, binY);
   await new Promise((r) => setTimeout(r, 400));
-  assert.equal(T.state().trashed, true);
+  assert.equal(T().state().trashed, true);
   document.querySelector('.fb-undo').click();
-  assert.equal(T.state().trashed, false);
+  assert.equal(T().state().trashed, false);
 });

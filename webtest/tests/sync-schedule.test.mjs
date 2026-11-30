@@ -367,8 +367,8 @@ test('AI schedule navigation separates existing tasks and preserves editor kind 
   assert.equal(app.evaluate('state.currentView'), 'aiSchedules');
   assert.equal(app.window.location.hash, '#/aiSchedules');
   assert.equal(app.document.body.classList.contains('no-sidebar'), false);
-  // 阶段1 导航重排后定时任务归入「流程」入口，不再属于设置侧边栏的管理视图。
-  assert.equal(app.document.body.classList.contains('management-mode'), false);
+  // db74008 起定时任务回归设置侧栏的「流程与任务」分组，是管理视图。
+  assert.equal(app.document.body.classList.contains('management-mode'), true);
   assert.match(app.document.querySelector('#aiScheduleJobList').textContent, /Existing AI job/);
   assert.doesNotMatch(app.document.querySelector('#aiScheduleJobList').textContent, /Existing trigger|Other AI job/);
   assert.equal(app.document.querySelector('#scheduleJobCount').textContent, '已启用');

@@ -29,6 +29,8 @@ test('project wizard creates a project, binds a repository, skips optional steps
   assert.equal(host().querySelector('.pw-dialog').dataset.pwStep, 'repos');
   assert.equal(app.router.calls.find(c => c.method === 'POST' && c.path === '/api/projects').body.name, 'Web Console');
 
+  // 014b688 起第二步可选 GitLab 或 GitHub，默认 GitLab；绑 GitHub 仓库先切标签。
+  host().querySelector('[data-pw-provider="github"]').click();
   input('repoUrl', 'https://github.com/example/web-console');
   input('repoBranch', 'main');
   input('repoIntegrate', 'develop');
@@ -68,7 +70,7 @@ test('wizard validates names and repository URLs with actionable errors', async 
   assert.match(app.document.querySelector('#projectWizard [role="alert"]').textContent, /项目名称不能为空/);
   app.evaluate(`projectWizard.step='repos';projectWizard.projectId='project-1';renderProjectWizard()`);
   await app.evaluate(`projectWizardAddRepo()`);
-  assert.match(app.document.querySelector('#projectWizard [role="alert"]').textContent, /请先粘贴 GitHub 链接或 Git SSH 地址/);
+  assert.match(app.document.querySelector('#projectWizard [role="alert"]').textContent, /请先粘贴 GitLab 链接或 Git SSH 地址/);
 });
 
 test('without a TAPD integration the wizard goes from members straight to done', async (t) => {

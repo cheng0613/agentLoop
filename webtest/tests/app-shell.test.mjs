@@ -107,13 +107,12 @@ test('native chat bridge validates messages and updates session, project, and re
   assert.equal(app.evaluate(`state.currentView`), 'runs');
 });
 
-test('the chat opens personal until a project is picked and follows projects created in the chat', async (t) => {
+test('the chat follows the current project and projects created in the chat', async (t) => {
   const app = await loadApp();
   t.after(app.close);
   app.window.localStorage.removeItem('agentflow.activeProject');
   assert.equal(app.evaluate(`state.projectFilter`), 'project-1');
-  assert.equal(app.evaluate(`nativeChatProjectId()`), '');
-  app.window.localStorage.setItem('agentflow.activeProject', 'project-1');
+  // 28f11c8 起 nativeChatProjectId 直接返回当前项目：首次进入也不再显示成「个人对话」。
   assert.equal(app.evaluate(`nativeChatProjectId()`), 'project-1');
 
   app.evaluate(`mountNativeChat()`);
@@ -208,7 +207,7 @@ test('boot exchanges an authentication callback, cleans the URL, and loads the s
   assert.equal(app.evaluate(`state.projectFilter`), 'project-1');
   assert.doesNotMatch(app.window.location.search, /code=/);
   assert.match(app.window.location.hash, /issues/);
-  assert.equal(app.document.querySelector('#pageTitle').textContent, '需求');
+  assert.equal(app.document.querySelector('#pageTitle').textContent, '看板');
 });
 
 test('boot selects a project the signed-in user belongs to before an unrelated first project', async (t) => {
