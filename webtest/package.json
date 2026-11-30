@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node --test --test-concurrency=4 'tests/**/*.test.mjs'",
+    "test": "node --test --test-concurrency=4 \"tests/**/*.test.mjs\"",
     "coverage": "c8 --all --reporter=text-summary --reporter=text --reporter=json --reporter=json-summary --reports-dir=coverage npm test && node scripts/check-coverage.mjs"
   },
   "devDependencies": {
